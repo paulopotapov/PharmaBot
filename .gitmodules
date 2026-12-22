@@ -1,0 +1,12 @@
+[submodule "PharmaBot-Hub"]
+	path = PharmaBot-Hub
+	url = https://github.com/paulopotapov/PharmaBot-Hub.git
+[submodule "pharmabot-mission-planner"]
+	path = pharmabot-mission-planner
+	url = https://github.com/geralmedrobots/rexroth-mission-planner.git
+[submodule "pharmabot-ros2"]
+	path = pharmabot-ros2
+	url = https://github.com/geralmedrobots/MiguelRodrigues.git
+[submodule "pharmabot-sensor-fusion"]
+	path = pharmabot-sensor-fusion
+	url = https://github.com/geralmedrobots/medrobots-sensor-fusion.git
