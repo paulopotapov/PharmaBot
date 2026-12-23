@@ -1,0 +1,20 @@
+# The platform from ../k8s with a public HTTPS address in front. up.sh fills in the image
+# registry, the tag, the host name and the address.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: pharmabot
+resources: [../k8s, ingress.yaml]
+patches:
+  - target: { kind: Service, name: frontend }
+    patch: |
+      - op: add
+        path: /metadata/annotations
+        value:
+          cloud.google.com/neg: '{"ingress": true}'
+          cloud.google.com/backend-config: '{"default": "frontend"}'
+  # the login limit counts addresses, so nginx has to see past the load balancer
+  - target: { kind: Deployment, name: frontend }
+    patch: |
+      - op: add
+        path: /spec/template/spec/containers/0/env
+        value: [{ name: TRUSTED_PROXY, value: PUBLIC_ADDRESS }]

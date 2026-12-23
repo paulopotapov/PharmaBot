@@ -1,4 +1,4 @@
-.PHONY: help env build up down logs test test-integration lint cad train k8s-up k8s-open k8s-down demo app
+.PHONY: help env build up down logs test test-integration lint cad train k8s-up k8s-open k8s-down gcp-up gcp-down demo app
 COMPOSE = docker compose --project-directory infrastructure -f infrastructure/compose.yaml
 PY ?= .venv/bin/python
 
@@ -44,6 +44,10 @@ k8s-open:        ## Open the cluster's interface on http://localhost:8080
 	kubectl --context kind-pharmabot -n pharmabot port-forward svc/frontend 8080:80
 k8s-down:        ## Delete the kind cluster
 	kind delete cluster --name pharmabot
+gcp-up:          ## Install on Google Kubernetes Engine (asks first, costs credit)
+	./infrastructure/gcp/up.sh
+gcp-down:        ## Delete everything gcp-up created
+	./infrastructure/gcp/down.sh
 demo:            ## Build the static demo from frontend/public/recording.json
 	cd frontend && npm ci && npm run build:demo
 app:             ## Build the Mac application in desktop/out

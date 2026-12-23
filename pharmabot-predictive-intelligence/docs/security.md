@@ -17,7 +17,7 @@
 
 These are needed before exposing the platform outside one machine:
 
-- **TLS.** Compose publishes only on `127.0.0.1`. Put a reverse proxy or ingress with a certificate in front of the web port, and enable TLS on the broker for real robots.
+- **TLS.** Compose publishes only on `127.0.0.1`. The [Google Cloud installation](google-cloud.md) puts HTTPS in front of the interface; elsewhere, add a reverse proxy with a certificate. Enable TLS on the broker for real robots.
 - **One identity per robot.** All simulated robots share one broker account. Real robots need their own certificate each.
 - **Personal accounts.** There is one operator role with one password. Use the organisation's single sign-on if several people operate the fleet.
 - **Encrypted storage and backups** for the database.

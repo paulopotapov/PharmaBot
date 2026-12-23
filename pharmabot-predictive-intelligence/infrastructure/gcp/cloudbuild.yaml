@@ -1,0 +1,9 @@
+# Builds the four images side by side and stores them in Artifact Registry.
+steps:
+  - { id: backend, waitFor: ["-"], name: gcr.io/cloud-builders/docker, args: [build, -t, "$_REGISTRY/backend:$_TAG", -f, infrastructure/docker/backend.Dockerfile, .] }
+  - { id: frontend, waitFor: ["-"], name: gcr.io/cloud-builders/docker, args: [build, -t, "$_REGISTRY/frontend:$_TAG", -f, infrastructure/docker/frontend.Dockerfile, .] }
+  - { id: mlflow, waitFor: ["-"], name: gcr.io/cloud-builders/docker, args: [build, -t, "$_REGISTRY/mlflow:$_TAG", -f, infrastructure/docker/mlflow.Dockerfile, .] }
+  - { id: trainer, waitFor: ["-"], name: gcr.io/cloud-builders/docker, args: [build, -t, "$_REGISTRY/trainer:$_TAG", -f, infrastructure/docker/trainer.Dockerfile, .] }
+images: ["$_REGISTRY/backend:$_TAG", "$_REGISTRY/frontend:$_TAG", "$_REGISTRY/mlflow:$_TAG", "$_REGISTRY/trainer:$_TAG"]
+timeout: 3600s
+options: { logging: CLOUD_LOGGING_ONLY }

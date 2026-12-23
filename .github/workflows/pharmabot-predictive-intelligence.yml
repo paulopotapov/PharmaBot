@@ -49,6 +49,8 @@ jobs:
           cp infrastructure/.env infrastructure/k8s/secrets.env
           cp -R infrastructure/mosquitto infrastructure/k8s/mosquitto
           kubectl kustomize infrastructure/k8s > /tmp/rendered.yaml
+          kubectl kustomize infrastructure/gcp > /tmp/rendered-gcp.yaml
+          shellcheck --severity=warning infrastructure/gcp/*.sh infrastructure/k8s/up.sh infrastructure/make-env.sh
           docker compose -f infrastructure/compose.yaml config --quiet
 
   stack:

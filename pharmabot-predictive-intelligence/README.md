@@ -22,6 +22,7 @@ Open <http://localhost:8080>. Reading needs no login. Actions (replace a part, i
 | `make test` | Unit tests and model quality tests |
 | `make test-integration` | End-to-end tests against the running platform |
 | `make k8s-up`, `make k8s-open` | Installs the platform on a local [kind](https://kind.sigs.k8s.io) cluster with autoscaling, then opens it |
+| `make gcp-up`, `make gcp-down` | Installs the platform on [Google Kubernetes Engine](docs/google-cloud.md) with a public HTTPS address, or removes it |
 | `make train` | Retrains every shipped model |
 | `make cad` | Rebuilds the STEP and GLB files |
 | `make app` | Builds the [Mac application](desktop), which starts the platform by itself |
@@ -71,7 +72,7 @@ flowchart LR
   TR --> ML[MLflow]
 ```
 
-[Architecture](docs/architecture.md) · [Model card](docs/model-card.md) · [Performance](docs/performance.md) · [Security](docs/security.md) · [Operations](docs/operations.md) · [Demo video](docs/demo.mp4)
+[Architecture](docs/architecture.md) · [Model card](docs/model-card.md) · [Performance](docs/performance.md) · [Security](docs/security.md) · [Operations](docs/operations.md) · [Google Cloud](docs/google-cloud.md) · [Demo video](docs/demo.mp4)
 
 ## Folders
 
