@@ -1,0 +1,15 @@
+**/node_modules
+**/dist
+**/__pycache__
+**/*.egg-info
+**/.venv
+machine-learning/build
+infrastructure/.env
+docs
+infrastructure/k8s/secrets.env
+infrastructure/k8s/mosquitto
+frontend/public/recording.json
+**/dist-demo
+benchmarks
+tests
+desktop

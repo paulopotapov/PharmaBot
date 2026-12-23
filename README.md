@@ -8,8 +8,9 @@ PharmaBot is an autonomous mobile robot for transporting medicines inside hospit
 | [pharmabot-mission-planner](https://github.com/geralmedrobots/rexroth-mission-planner) | MedRobots dashboard that plans routes and sends missions to Bosch Rexroth's ROKIT Navigator | React, TypeScript, MQTT, VDA 5050 |
 | [pharmabot-ros2](https://github.com/geralmedrobots/MiguelRodrigues) | Robot software: manual control, motor drivers and testing | ROS 2, C++ |
 | [pharmabot-sensor-fusion](https://github.com/geralmedrobots/medrobots-sensor-fusion) | Sensor calibration and fusion, with a bridge to the Reeman robot | ROS 2, Python, C++ |
+| [pharmabot-predictive-intelligence](pharmabot-predictive-intelligence) | PharmaBot Predictive Intelligence: 3D digital twin and predictive maintenance on simulated data | Python, PyTorch, FastAPI, React, Three.js, Kubernetes |
 
-Each folder links to its own repository. ROKIT Navigator is a Bosch Rexroth product and is not part of this project.
+`pharmabot-predictive-intelligence` lives in this repository. Each of the other folders links to its own repository. ROKIT Navigator is a Bosch Rexroth product and is not part of this project.
 
 ## Credits
 

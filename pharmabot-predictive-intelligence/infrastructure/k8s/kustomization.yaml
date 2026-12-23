@@ -1,0 +1,21 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: pharmabot
+resources:
+  - namespace.yaml
+  - storage.yaml
+  - platform.yaml
+  - workers.yaml
+  - autoscaling.yaml
+  - network.yaml
+configMapGenerator:
+  - name: mosquitto
+    files: [mosquitto.conf=mosquitto/mosquitto.conf, start.sh=mosquitto/start.sh]
+secretGenerator:
+  - name: pharmabot
+    envs: [secrets.env]
+images:
+  - { name: pharmabot/backend, newTag: local }
+  - { name: pharmabot/trainer, newTag: local }
+  - { name: pharmabot/mlflow, newTag: local }
+  - { name: pharmabot/frontend, newTag: local }

@@ -1,0 +1,139 @@
+apiVersion: batch/v1
+kind: Job
+metadata: { name: migrate }
+spec:
+  backoffLimit: 6
+  ttlSecondsAfterFinished: 120
+  template:
+    metadata: { labels: { app: migrate } }
+    spec:
+      restartPolicy: OnFailure
+      automountServiceAccountToken: false
+      securityContext: { runAsUser: 10001, runAsNonRoot: true, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: migrate
+          image: pharmabot/backend
+          command: [python, -m, pharmabot_api.migrate]
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: pharmabot, key: POSTGRES_PASSWORD } }
+            - { name: DATABASE_URL, value: "postgresql://pharmabot:$(POSTGRES_PASSWORD)@db:5432/pharmabot" }
+            - { name: SEED_MODELS_DIR, value: /app/machine-learning/artifacts }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+---
+# The API may read autoscaler state in its own namespace and nothing else.
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: api }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: { name: read-autoscalers }
+rules: [{ apiGroups: [autoscaling], resources: [horizontalpodautoscalers], verbs: [list] }]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: { name: read-autoscalers }
+subjects: [{ kind: ServiceAccount, name: api }]
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: Role, name: read-autoscalers }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: api }
+spec: { selector: { app: api }, ports: [{ port: 8000 }] }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: api }
+spec:
+  selector: { matchLabels: { app: api } }
+  template:
+    metadata: { labels: { app: api } }
+    spec:
+      serviceAccountName: api
+      securityContext: { runAsUser: 10001, runAsNonRoot: true, seccompProfile: { type: RuntimeDefault } }
+      initContainers:
+        - name: wait
+          image: pharmabot/backend
+          command: [python, -m, pharmabot_api.migrate, --wait]
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: pharmabot, key: POSTGRES_PASSWORD } }
+            - { name: DATABASE_URL, value: "postgresql://pharmabot:$(POSTGRES_PASSWORD)@db:5432/pharmabot" }
+            - { name: SEED_MODELS_DIR, value: /app/machine-learning/artifacts }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+      containers:
+        - name: api
+          image: pharmabot/backend
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: pharmabot, key: POSTGRES_PASSWORD } }
+            - { name: DATABASE_URL, value: "postgresql://pharmabot:$(POSTGRES_PASSWORD)@db:5432/pharmabot" }
+            - { name: MQTT_HOST, value: broker }
+            - { name: MQTT_USERNAME, value: platform }
+            - name: MQTT_PASSWORD
+              valueFrom: { secretKeyRef: { name: pharmabot, key: MQTT_PLATFORM_PASSWORD } }
+            - name: OPERATOR_PASSWORD
+              valueFrom: { secretKeyRef: { name: pharmabot, key: OPERATOR_PASSWORD } }
+            - name: SESSION_SECRET
+              valueFrom: { secretKeyRef: { name: pharmabot, key: SESSION_SECRET } }
+          ports: [{ containerPort: 8000 }]
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+          readinessProbe: { httpGet: { path: /readyz, port: 8000 }, periodSeconds: 5 }
+          livenessProbe: { httpGet: { path: /healthz, port: 8000 }, periodSeconds: 15 }
+          resources: { requests: { cpu: 200m, memory: 160Mi }, limits: { memory: 512Mi } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: frontend }
+spec: { selector: { app: frontend }, ports: [{ port: 80, targetPort: 8080 }] }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: frontend }
+spec:
+  selector: { matchLabels: { app: frontend } }
+  template:
+    metadata: { labels: { app: frontend } }
+    spec:
+      automountServiceAccountToken: false
+      securityContext: { runAsUser: 101, runAsNonRoot: true, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: nginx
+          image: pharmabot/frontend
+          ports: [{ containerPort: 8080 }]
+          securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: [ALL] } }
+          readinessProbe: { httpGet: { path: /, port: 8080 }, periodSeconds: 5 }
+          resources: { requests: { cpu: 20m, memory: 32Mi }, limits: { memory: 128Mi } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: mlflow }
+spec: { selector: { app: mlflow }, ports: [{ port: 5000 }] }
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: mlflow }
+spec: { accessModes: [ReadWriteOnce], resources: { requests: { storage: 5Gi } } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: mlflow }
+spec:
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: mlflow } }
+  template:
+    metadata: { labels: { app: mlflow } }
+    spec:
+      automountServiceAccountToken: false
+      securityContext: { runAsUser: 10001, fsGroup: 10001, runAsNonRoot: true, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: mlflow
+          image: pharmabot/mlflow
+          env: [{ name: MLFLOW_SERVER_ALLOWED_HOSTS, value: "localhost:*,127.0.0.1:*,mlflow:*" }]
+          ports: [{ containerPort: 5000 }]
+          securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: [ALL] } }
+          readinessProbe: { tcpSocket: { port: 5000 }, periodSeconds: 5 }
+          resources: { requests: { cpu: 50m, memory: 400Mi }, limits: { memory: 1500Mi } }
+          volumeMounts: [{ name: data, mountPath: /mlflow }]
+      volumes: [{ name: data, persistentVolumeClaim: { claimName: mlflow } }]

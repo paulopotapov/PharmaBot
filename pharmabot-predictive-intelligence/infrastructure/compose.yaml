@@ -1,0 +1,119 @@
+name: pharmabot
+
+x-backend: &backend
+  image: pharmabot/backend:local
+  build: { context: .., dockerfile: infrastructure/docker/backend.Dockerfile }
+  restart: unless-stopped
+  environment: &backend-env
+    DATABASE_URL: postgresql://pharmabot:${POSTGRES_PASSWORD:?run make env first}@db:5432/pharmabot
+    MQTT_HOST: broker
+    MQTT_USERNAME: platform
+    MQTT_PASSWORD: ${MQTT_PLATFORM_PASSWORD:?run make env first}
+    STEP_SECONDS: ${SIM_STEP_SECONDS:-2}
+    SEED_MODELS_DIR: /app/machine-learning/artifacts
+  depends_on: &backend-deps
+    migrate: { condition: service_completed_successfully }
+    broker: { condition: service_healthy }
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  db:
+    image: timescale/timescaledb:2.24.0-pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: pharmabot
+      POSTGRES_DB: pharmabot
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run make env first}
+    volumes: ["db:/var/lib/postgresql/data"]
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U pharmabot -h 127.0.0.1"]
+      interval: 3s
+      retries: 40
+
+  broker:
+    image: eclipse-mosquitto:2.0.22
+    restart: unless-stopped
+    user: "1883"
+    entrypoint: [/config/start.sh]
+    environment:
+      MQTT_ROBOT_PASSWORD: ${MQTT_ROBOT_PASSWORD:?run make env first}
+      MQTT_PLATFORM_PASSWORD: ${MQTT_PLATFORM_PASSWORD}
+    volumes: ["./mosquitto:/config:ro"]
+    healthcheck:
+      test: [CMD-SHELL, "nc -z 127.0.0.1 1883"]
+      interval: 3s
+      retries: 20
+
+  migrate:
+    <<: *backend
+    command: [python, -m, pharmabot_api.migrate]
+    restart: "no"
+    depends_on: { db: { condition: service_healthy } }
+
+  api:
+    <<: *backend
+    environment:
+      <<: *backend-env
+      OPERATOR_PASSWORD: ${OPERATOR_PASSWORD:?run make env first}
+      SESSION_SECRET: ${SESSION_SECRET:?run make env first}
+      MLFLOW_PUBLIC_URL: http://localhost:${MLFLOW_PORT:-5050}
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/readyz')"]
+      interval: 5s
+      retries: 20
+
+  ingest:
+    <<: *backend
+    command: [python, -m, pharmabot_api.ingest]
+
+  inference:
+    <<: *backend
+    command: [python, -m, pharmabot_api.inference]
+
+  simulator:
+    <<: *backend
+    command: [python, -m, pharmabot_sim.publisher]
+    environment:
+      MQTT_HOST: broker
+      MQTT_USERNAME: robot
+      MQTT_PASSWORD: ${MQTT_ROBOT_PASSWORD}
+      SIM_ROBOTS: ${SIM_ROBOTS:-8}
+      SIM_STEP_SECONDS: ${SIM_STEP_SECONDS:-2}
+      SIM_STATE_FILE: /state/fleet.pkl
+    volumes: ["simulator:/state"]
+    depends_on:
+      <<: *backend-deps
+      ingest: { condition: service_started }
+
+  mlflow:
+    image: pharmabot/mlflow:local
+    build: { context: .., dockerfile: infrastructure/docker/mlflow.Dockerfile }
+    restart: unless-stopped
+    environment: { MLFLOW_SERVER_ALLOWED_HOSTS: "localhost:*,127.0.0.1:*,mlflow:*" }
+    volumes: ["mlflow:/mlflow"]
+    ports: ["127.0.0.1:${MLFLOW_PORT:-5050}:5000"]
+
+  trainer:
+    <<: *backend
+    image: pharmabot/trainer:local
+    build:
+      context: ..
+      dockerfile: infrastructure/docker/trainer.Dockerfile
+      args: { TORCH_INDEX: "${TORCH_INDEX:-https://download.pytorch.org/whl/cpu}" }
+    command: [python, -m, pharmabot_mlops.trainer]
+    environment:
+      <<: *backend-env
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      TRAIN_THREADS: ${TRAIN_THREADS:-2}
+
+  frontend:
+    image: pharmabot/frontend:local
+    build: { context: .., dockerfile: infrastructure/docker/frontend.Dockerfile }
+    restart: unless-stopped
+    ports: ["127.0.0.1:${WEB_PORT:-8080}:8080"]
+    depends_on: { api: { condition: service_healthy } }
+
+volumes: { db: {}, mlflow: {}, simulator: {} }

@@ -1,0 +1,14 @@
+node_modules/
+dist/
+dist-demo/
+__pycache__/
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+machine-learning/build/
+infrastructure/.env
+infrastructure/k8s/secrets.env
+infrastructure/k8s/mosquitto/
+desktop/stage/
+desktop/out/

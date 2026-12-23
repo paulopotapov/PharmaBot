@@ -1,0 +1,72 @@
+apiVersion: v1
+kind: Service
+metadata: { name: db }
+spec:
+  clusterIP: None
+  selector: { app: db }
+  ports: [{ port: 5432 }]
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: { name: db }
+spec:
+  serviceName: db
+  replicas: 1
+  selector: { matchLabels: { app: db } }
+  template:
+    metadata: { labels: { app: db } }
+    spec:
+      automountServiceAccountToken: false
+      securityContext: { runAsUser: 70, runAsGroup: 70, fsGroup: 70, runAsNonRoot: true, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: db
+          image: timescale/timescaledb:2.24.0-pg17
+          args: [postgres, -c, max_connections=200]
+          env:
+            - { name: POSTGRES_USER, value: pharmabot }
+            - { name: POSTGRES_DB, value: pharmabot }
+            - { name: PGDATA, value: /data/pg }
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: pharmabot, key: POSTGRES_PASSWORD } }
+          ports: [{ containerPort: 5432 }]
+          securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: [ALL] } }
+          readinessProbe: { exec: { command: [pg_isready, -U, pharmabot, -h, 127.0.0.1] }, periodSeconds: 3 }
+          resources: { requests: { cpu: 250m, memory: 512Mi }, limits: { memory: 2Gi } }
+          volumeMounts: [{ name: data, mountPath: /data }]
+  volumeClaimTemplates:
+    - metadata: { name: data }
+      spec: { accessModes: [ReadWriteOnce], resources: { requests: { storage: 10Gi } } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: broker }
+spec: { selector: { app: broker }, ports: [{ port: 1883 }] }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: broker }
+spec:
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: broker } }
+  template:
+    metadata: { labels: { app: broker } }
+    spec:
+      automountServiceAccountToken: false
+      securityContext: { runAsUser: 1883, runAsNonRoot: true, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: mosquitto
+          image: eclipse-mosquitto:2.0.22
+          command: [/bin/sh, /config/start.sh]
+          env:
+            - name: MQTT_ROBOT_PASSWORD
+              valueFrom: { secretKeyRef: { name: pharmabot, key: MQTT_ROBOT_PASSWORD } }
+            - name: MQTT_PLATFORM_PASSWORD
+              valueFrom: { secretKeyRef: { name: pharmabot, key: MQTT_PLATFORM_PASSWORD } }
+          ports: [{ containerPort: 1883 }]
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+          readinessProbe: { tcpSocket: { port: 1883 }, periodSeconds: 5 }
+          resources: { requests: { cpu: 50m, memory: 32Mi }, limits: { memory: 256Mi } }
+          volumeMounts: [{ name: config, mountPath: /config }, { name: tmp, mountPath: /tmp }]
+      volumes:
+        - { name: config, configMap: { name: mosquitto } }
+        - { name: tmp, emptyDir: {} }

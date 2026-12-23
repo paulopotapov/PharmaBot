@@ -1,0 +1,23 @@
+{
+  "note": "Links every CAD part to the component whose data and predictions it shows. Offsets are metres in glTF space (Y up, screen towards +Z).",
+  "components": {
+    "battery": { "parts": ["battery"], "anchor": [0.0, 0.16, -0.12], "explode": [0, 0, -0.55] },
+    "motor_left": { "parts": ["motor_left"], "anchor": [0.15, 0.084, 0], "explode": [0.42, 0, 0] },
+    "motor_right": { "parts": ["motor_right"], "anchor": [-0.15, 0.084, 0], "explode": [-0.42, 0, 0] },
+    "casters": { "parts": ["casters"], "anchor": [0.14, 0.04, 0.175], "explode": [0, -0.16, 0] },
+    "lidar": { "parts": ["lidar"], "anchor": [0, 0.165, 0.165], "explode": [0, 0, 0.5] },
+    "fan": { "parts": ["fan", "computer"], "anchor": [0, 0.455, 0.162], "explode": [0, 0, 0.62] }
+  },
+  "structure": {
+    "base_shell": { "explode": [0, 0.02, 0] },
+    "body_shell": { "explode": [0, 0.3, 0] },
+    "screen": { "explode": [0, 0.3, 0.3] },
+    "spine": { "explode": [0, 0.3, -0.35] },
+    "shelf_1": { "explode": [0, 0.3, 0] },
+    "shelf_2": { "explode": [0, 0.3, 0] },
+    "shelf_3": { "explode": [0, 0.3, 0] },
+    "shelf_4": { "explode": [0, 0.3, 0] },
+    "head": { "explode": [0, 0.52, 0] }
+  },
+  "see_through": ["base_shell", "body_shell", "screen", "spine"]
+}
