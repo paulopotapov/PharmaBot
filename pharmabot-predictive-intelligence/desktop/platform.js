@@ -15,6 +15,16 @@ const PATH = [
 ].join(path.delimiter);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/** Containers run as other users, so a copy that only its owner can read does not start. */
+function makeReadable(source, copy) {
+  const stat = fs.statSync(source);
+  const extra = stat.isDirectory() || stat.mode & 0o100 ? 0o555 : 0o444;
+  fs.chmodSync(copy, stat.mode | extra);
+  if (stat.isDirectory()) {
+    for (const name of fs.readdirSync(source)) makeReadable(path.join(source, name), path.join(copy, name));
+  }
+}
+
 const problem = (message, actions) => Object.assign(new Error(message), { actions });
 
 function portFree(port) {
@@ -43,14 +53,18 @@ class Platform {
     return new Promise((resolve, reject) => {
       const p = spawn("docker", args, { env: { ...process.env, PATH } });
       let out = "";
+      let last = "";
       const read = (data) => {
         this.log(data.toString().trimEnd());
-        for (const line of data.toString().split("\n")) onLine?.(line);
+        for (const line of data.toString().split("\n")) {
+          if (line.trim()) last = line.trim();
+          onLine?.(line);
+        }
       };
       p.stdout.on("data", (d) => { out += d; read(d); });
       p.stderr.on("data", read);
       p.on("error", reject);
-      p.on("close", (code) => code === 0 ? resolve(out.trim()) : reject(new Error(`docker ${args.join(" ")} ended with ${code}`)));
+      p.on("close", (code) => code === 0 ? resolve(out.trim()) : reject(Object.assign(new Error(`docker ${args.join(" ")} ended with ${code}`), { last })));
     });
   }
 
@@ -80,6 +94,7 @@ class Platform {
     const stamp = path.join(this.dir, ".version");
     if (!fs.existsSync(stamp) || fs.readFileSync(stamp, "utf8") !== this.version) {
       fs.cpSync(this.source, this.dir, { recursive: true });
+      makeReadable(this.source, this.dir);
       fs.writeFileSync(stamp, this.version);
     }
   }
@@ -135,7 +150,8 @@ class Platform {
       await this.signIn();
     } catch (e) {
       this.log(e.message);
-      throw problem("The live platform could not start.");
+      await this.compose(["logs", "--tail", "30"]).catch(() => {});
+      throw problem(`The live platform could not start${e.last ? ` (${e.last.slice(0, 160)})` : ""}.`);
     }
     this.running = true;
   }

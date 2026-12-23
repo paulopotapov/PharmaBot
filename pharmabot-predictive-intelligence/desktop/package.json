@@ -1,7 +1,7 @@
 {
   "name": "pharmabot-desktop",
   "productName": "PharmaBot Predictive Intelligence",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "PharmaBot Predictive Intelligence as a desktop application",
   "main": "main.js",
