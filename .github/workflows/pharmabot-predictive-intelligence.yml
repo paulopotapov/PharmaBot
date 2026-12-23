@@ -62,7 +62,7 @@ jobs:
         with: { python-version: "3.13" }
       - run: ./infrastructure/make-env.sh > /dev/null
       - run: docker compose -f infrastructure/compose.yaml up -d --build --wait --wait-timeout 180 api frontend ingest inference simulator
-      - run: pip install -e ".[dev]" && pytest -q -m integration
+      - run: pip install -e ".[dev]" && pytest -q -m integration tests/test_integration.py
       - if: failure()
         run: docker compose -f infrastructure/compose.yaml logs --tail 100
 
