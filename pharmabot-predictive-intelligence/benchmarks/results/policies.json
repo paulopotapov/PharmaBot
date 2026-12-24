@@ -1,0 +1,249 @@
+{
+ "robots": 120,
+ "hours": 8760,
+ "per": "robot and year",
+ "assumptions": {
+  "downtime_cost_h": 40.0,
+  "planned_stop_h": 8.0,
+  "failure_stop_h": 24.0,
+  "part_cost": 300.0
+ },
+ "policies": [
+  {
+   "policy": "corrective",
+   "failures": 28.875,
+   "parts": 28.875,
+   "planned_visits": 0.0,
+   "hours_stopped": 693.0,
+   "availability": 0.9208904109589042,
+   "cost": 36382.5,
+   "cost_spread": 1687.235979346102
+  },
+  {
+   "policy": "preventive",
+   "age_share": 0.7,
+   "failures": 11.85,
+   "parts": 41.699999999999996,
+   "planned_visits": 28.941666666666666,
+   "hours_stopped": 515.9333333333333,
+   "availability": 0.941103500761035,
+   "cost": 33147.333333333336,
+   "cost_spread": 1029.1775033167667
+  },
+  {
+   "policy": "predictive",
+   "life_h": 168,
+   "risk": 0.3,
+   "failures": 0.06666666666666667,
+   "parts": 31.983333333333334,
+   "planned_visits": 31.325000000000003,
+   "hours_stopped": 252.20000000000002,
+   "availability": 0.9712100456621005,
+   "cost": 19683.0,
+   "cost_spread": 1273.3933995431262
+  }
+ ],
+ "tuning": [
+  {
+   "policy": "corrective",
+   "failures": 27.4,
+   "parts": 27.4,
+   "planned_visits": 0.0,
+   "hours_stopped": 657.5999999999999,
+   "availability": 0.9249315068493151,
+   "cost": 34524.0
+  },
+  {
+   "policy": "preventive",
+   "age_share": 0.4,
+   "failures": 1.6,
+   "parts": 68.1,
+   "planned_visits": 60.1,
+   "hours_stopped": 519.2,
+   "availability": 0.9407305936073059,
+   "cost": 41198.0
+  },
+  {
+   "policy": "preventive",
+   "age_share": 0.5,
+   "failures": 5.15,
+   "parts": 55.65,
+   "planned_visits": 47.4,
+   "hours_stopped": 502.8,
+   "availability": 0.9426027397260274,
+   "cost": 36807.0
+  },
+  {
+   "policy": "preventive",
+   "age_share": 0.6,
+   "failures": 7.55,
+   "parts": 48.0,
+   "planned_visits": 38.05,
+   "hours_stopped": 485.59999999999997,
+   "availability": 0.9445662100456621,
+   "cost": 33824.0
+  },
+  {
+   "policy": "preventive",
+   "age_share": 0.7,
+   "failures": 11.15,
+   "parts": 41.05,
+   "planned_visits": 28.9,
+   "hours_stopped": 498.8,
+   "availability": 0.9430593607305936,
+   "cost": 32267.0
+  },
+  {
+   "policy": "preventive",
+   "age_share": 0.8,
+   "failures": 19.7,
+   "parts": 40.15,
+   "planned_visits": 20.05,
+   "hours_stopped": 633.1999999999999,
+   "availability": 0.9277168949771689,
+   "cost": 37373.0
+  },
+  {
+   "policy": "preventive",
+   "age_share": 1.0,
+   "failures": 21.15,
+   "parts": 33.4,
+   "planned_visits": 12.2,
+   "hours_stopped": 605.1999999999999,
+   "availability": 0.9309132420091324,
+   "cost": 34228.0
+  },
+  {
+   "policy": "predictive",
+   "life_h": 0,
+   "risk": 0.3,
+   "failures": 0.1,
+   "parts": 30.1,
+   "planned_visits": 29.5,
+   "hours_stopped": 238.4,
+   "availability": 0.9727853881278539,
+   "cost": 18566.0
+  },
+  {
+   "policy": "predictive",
+   "life_h": 0,
+   "risk": 0.6,
+   "failures": 0.15,
+   "parts": 34.1,
+   "planned_visits": 33.35,
+   "hours_stopped": 270.40000000000003,
+   "availability": 0.9691324200913242,
+   "cost": 21046.0
+  },
+  {
+   "policy": "predictive",
+   "life_h": 0,
+   "risk": 0.9,
+   "failures": 1.95,
+   "parts": 28.599999999999998,
+   "planned_visits": 26.55,
+   "hours_stopped": 259.2,
+   "availability": 0.9704109589041096,
+   "cost": 18948.0
+  },
+  {
+   "policy": "predictive",
+   "life_h": 48,
+   "risk": 0.3,
+   "failures": 0.05,
+   "parts": 34.8,
+   "planned_visits": 34.2,
+   "hours_stopped": 274.8,
+   "availability": 0.9686301369863014,
+   "cost": 21432.0
+  },
+  {
+   "policy": "predictive",
+   "life_h": 48,
+   "risk": 0.6,
+   "failures": 0.25,
+   "parts": 32.8,
+   "planned_visits": 32.2,
+   "hours_stopped": 263.6,
+   "availability": 0.9699086757990868,
+   "cost": 20384.0
+  },
+  {
+   "policy": "predictive",
+   "life_h": 48,
+   "risk": 0.9,
+   "failures": 2.15,
+   "parts": 26.799999999999997,
+   "planned_visits": 24.55,
+   "hours_stopped": 248.0,
+   "availability": 0.971689497716895,
+   "cost": 17960.0
+  },
+  {
+   "policy": "predictive",
+   "life_h": 96,
+   "risk": 0.3,
+   "failures": 0.1,
+   "parts": 30.35,
+   "planned_visits": 29.75,
+   "hours_stopped": 240.4,
+   "availability": 0.9725570776255708,
+   "cost": 18721.0
+  },
+  {
+   "policy": "predictive",
+   "life_h": 96,
+   "risk": 0.6,
+   "failures": 0.25,
+   "parts": 31.6,
+   "planned_visits": 30.8,
+   "hours_stopped": 252.4,
+   "availability": 0.9711872146118722,
+   "cost": 19576.0
+  },
+  {
+   "policy": "predictive",
+   "life_h": 96,
+   "risk": 0.9,
+   "failures": 1.2,
+   "parts": 31.45,
+   "planned_visits": 30.1,
+   "hours_stopped": 269.6,
+   "availability": 0.9692237442922375,
+   "cost": 20219.0
+  },
+  {
+   "policy": "predictive",
+   "life_h": 168,
+   "risk": 0.3,
+   "failures": 0.1,
+   "parts": 27.200000000000003,
+   "planned_visits": 26.3,
+   "hours_stopped": 212.8,
+   "availability": 0.9757077625570776,
+   "cost": 16672.0
+  },
+  {
+   "policy": "predictive",
+   "life_h": 168,
+   "risk": 0.6,
+   "failures": 0.15,
+   "parts": 31.849999999999998,
+   "planned_visits": 31.3,
+   "hours_stopped": 254.0,
+   "availability": 0.9710045662100457,
+   "cost": 19715.0
+  },
+  {
+   "policy": "predictive",
+   "life_h": 168,
+   "risk": 0.9,
+   "failures": 0.3,
+   "parts": 26.8,
+   "planned_visits": 26.15,
+   "hours_stopped": 216.39999999999998,
+   "availability": 0.975296803652968,
+   "cost": 16696.0
+  }
+ ]
+}

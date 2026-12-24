@@ -1,0 +1,76 @@
+{
+ "cpu": "x86_64",
+ "threads": 1,
+ "models": {
+  "autoencoder": {
+   "latency_ms_p50": 0.0167084999702638,
+   "latency_ms_p95": 0.020363199837447606,
+   "windows_per_second": 538758.6326915086,
+   "memory_mb": 11.12109375,
+   "file_mb": 0.245062
+  },
+  "ensemble": {
+   "latency_ms_p50": 0.44918799994775327,
+   "latency_ms_p95": 0.5112271499001508,
+   "windows_per_second": 4559.803003541596,
+   "memory_mb": 51.6171875,
+   "file_mb": 1.820748
+  },
+  "gbm": {
+   "latency_ms_p50": 0.19868649997079046,
+   "latency_ms_p95": 0.25236619958377554,
+   "windows_per_second": 18396.970225964913,
+   "memory_mb": 73.1328125,
+   "file_mb": 7.060285
+  },
+  "gru": {
+   "latency_ms_p50": 0.06824149977546767,
+   "latency_ms_p95": 0.09992605014303979,
+   "windows_per_second": 26179.786451728298,
+   "memory_mb": 34.33203125,
+   "file_mb": 0.206719
+  },
+  "hybrid": {
+   "latency_ms_p50": 0.7216224998956022,
+   "latency_ms_p95": 0.756545649301188,
+   "windows_per_second": 3611.6234208312876,
+   "memory_mb": 108.0078125,
+   "file_mb": 8.881781
+  },
+  "lstm": {
+   "latency_ms_p50": 0.06927349977559061,
+   "latency_ms_p95": 0.09089619989026684,
+   "windows_per_second": 30778.618247761602,
+   "memory_mb": 40.15625,
+   "file_mb": 0.242982
+  },
+  "lstm_physics": {
+   "latency_ms_p50": 0.06891650036777719,
+   "latency_ms_p95": 0.09548220004944592,
+   "windows_per_second": 29041.48444450001,
+   "memory_mb": 40.5078125,
+   "file_mb": 0.242982
+  },
+  "survival": {
+   "latency_ms_p50": 0.07343349989241688,
+   "latency_ms_p95": 0.13272664982650886,
+   "windows_per_second": 23799.501324308978,
+   "memory_mb": 34.23828125,
+   "file_mb": 0.22126
+  },
+  "tcn": {
+   "latency_ms_p50": 0.0998860004983726,
+   "latency_ms_p95": 0.1548298998841346,
+   "windows_per_second": 13348.67805588108,
+   "memory_mb": 28.1640625,
+   "file_mb": 0.330283
+  },
+  "transformer": {
+   "latency_ms_p50": 0.10665350055205636,
+   "latency_ms_p95": 0.15242420049617061,
+   "windows_per_second": 35687.27530599965,
+   "memory_mb": 36.78125,
+   "file_mb": 0.621253
+  }
+ }
+}
