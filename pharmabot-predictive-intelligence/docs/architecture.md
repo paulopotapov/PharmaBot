@@ -1,5 +1,23 @@
 # Architecture
 
+```mermaid
+flowchart LR
+  subgraph Sources
+    SIM[Simulator] ; ROS[ROS 2 adapter] ; VDA[VDA 5050 adapter]
+  end
+  SIM & ROS & VDA -->|telemetry contract| BR[Mosquitto]
+  BR --> ING[Ingest<br>validation]
+  ING --> DB[(TimescaleDB)]
+  DB --> INF[Inference<br>cleaning, ONNX, explanations, drift]
+  INF --> DB
+  DB --> API[FastAPI<br>planner, work orders]
+  API -->|SSE, REST| UI[React, Three.js]
+  DB --> TR[Trainer] --> ML[MLflow]
+  API & ING & INF -.->|metrics, traces| OBS[Prometheus, Grafana, Jaeger]
+```
+
+The adapters and the last box are optional. Reasons behind the choices are in [Technical decisions](decisions.md).
+
 ## From sensor to screen
 
 ```mermaid
@@ -11,12 +29,15 @@ sequenceDiagram
   participant P as Inference
   participant A as API
   participant U as Browser
-  R->>B: telemetry, one sample per operating hour
+  R->>B: telemetry, one message per operating hour
   B->>I: shared subscription
+  I->>I: check the contract, drop impossible values
   I->>D: batch insert
   I-->>B: acknowledge after commit
   P->>D: claim robots with new samples
+  P->>P: put samples on an hourly grid and clean them
   P->>P: score 48-hour windows with ONNX
+  P->>P: explain the parts at risk
   P->>D: remaining life, risk, anomalies, alerts
   D-->>A: NOTIFY
   A-->>U: server-sent event
@@ -24,16 +45,18 @@ sequenceDiagram
 
 One sample summarises one operating hour. The simulator publishes one every 2 seconds, so an hour in the interface is a wear hour, not wall-clock time. On first start it also publishes 400 hours of history, which lets the models work immediately.
 
-## Decisions
+## Data quality
 
-| Decision | Reason | Cost |
-|---|---|---|
-| MQTT with shared subscriptions | Any number of ingest replicas split the stream without coordination. A message is acknowledged only after its commit, so a crash repeats messages instead of losing them. | Inserts must tolerate duplicates |
-| PostgreSQL as queue and event bus (`SKIP LOCKED`, `NOTIFY`) | One stateful system less to run | Throughput is bounded by one database |
-| Inference is a worker, not an endpoint | It batches windows across robots, and a slow model delays predictions without blocking the interface | Predictions arrive a little after the data |
-| ONNX for serving, PyTorch only for training | The serving image has no PyTorch, and every model has the same inputs and outputs | Export has to be tested for each architecture |
-| Models are stored in the database | A promotion is one transaction, and every inference replica picks it up without a restart | Only suits small files (13.7 MB for all) |
-| Champion chosen by a person | The gate can only reject a model. It never deploys one. | Needs somebody to click |
+| Step | Rule |
+|---|---|
+| Contract | Unknown robots, wrong versions and timestamps more than 60 s ahead are refused and counted |
+| Impossible values | Outside the physical range of the channel: stored as missing, and listed with the sample |
+| Hourly grid | Samples are placed by operating hour, so a gap stays a gap |
+| Stuck sensor | A continuous signal that repeats exactly counts as missing |
+| Short gaps | The last good value is held for at most 12 hours. The share of missing readings is a model input. |
+| Longer gaps | The training mean takes over, and the interface shows how much of the data was real |
+
+`data-pipeline` holds these rules once. Training and inference both import it, and a test compares their output.
 
 ## Training and promotion
 
@@ -47,7 +70,7 @@ flowchart LR
   P --> I[Inference replicas<br>swap model]
 ```
 
-New and current champion are scored on the same test robots of that job.
+New and current champion are scored on the same robots, which neither has seen. The gate also refuses a model whose 80% ranges hold in less than 70% of cases or whose risk is worse calibrated. An operator can go back to the previous champion with one button.
 
 ## Kubernetes
 
@@ -72,15 +95,19 @@ flowchart TB
 
 The Infrastructure page reads replica counts from the Kubernetes API through a service account that can only list autoscalers in its own namespace.
 
+`OBSERVABILITY=1 make k8s-up` adds Prometheus, Grafana and Jaeger from [`k8s-observability`](../infrastructure/k8s-observability). Prometheus finds replicas through headless services, so its settings are the same file as in Compose.
+
 ## Data model
 
 | Table | Contents | Kept for |
 |---|---|---|
-| `telemetry` | 19 channels and part ages per robot and hour | 7 days |
+| `telemetry` | 29 channels and part ages per robot and hour, plus refused readings | 7 days |
 | `predictions` | Remaining life, 80% interval and failure risk per part | 7 days |
 | `anomalies` | Anomaly score and the channel that explains most of it | 7 days |
 | `sim_truth` | Hidden wear from the simulator | 7 days |
 | `service_samples` | Load, rate and delay of every service replica | 1 day |
+| `component_state`, `explanations`, `drift` | Latest estimate, its reasons, and distance from the training data | Latest only |
+| `work_orders`, `spare_parts`, `audit_log` | Maintenance and what operators did | No limit |
 | `alerts`, `events`, `model_versions`, `training_jobs` | State of the platform | No limit |
 
 Telemetry older than two hours is compressed. The tables are created by [`migrate.py`](../backend/pharmabot_api/migrate.py), which runs before any other service.

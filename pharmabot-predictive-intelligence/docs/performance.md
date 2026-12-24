@@ -1,29 +1,31 @@
 # Performance
 
-One load test, run on 2026-12-23 on a local kind cluster. The cluster, the load generator and the measurement shared one virtual machine with 4 CPU cores and 16 GB of memory, so treat the numbers as a lower bound.
+One load test, run on 2026-12-24 on a local kind cluster with Prometheus, Grafana and Jaeger installed. The cluster, the load generator and the measurement shared one virtual machine with 4 CPU cores and 16 GB of memory, so treat the numbers as a lower bound.
 
-## 1,500 virtual robots, one sample per second each, 3 minutes
+## 1,500 virtual robots, one sample per second each, 5 minutes
 
-| | 5 to 30 s | From 90 s, after scaling |
+| | One inference replica, 60 to 76 s | Four inference replicas, 111 to 303 s |
 |---|---:|---:|
 | Messages stored | about 1,500 per second | about 1,500 per second |
-| Samples scored | about 1,100 per second | about 1,500 per second |
-| Delay from sample to prediction | about 2 s | 1.4 to 2.4 s |
-| Fleet request, as the interface makes it | 5 to 9 ms | 4 to 24 ms |
-| Ingest replicas | 1 | 2 |
-| Inference replicas | 1 | 4 |
+| Samples scored | 1,380 to 1,500 per second | 1,350 to 1,590 per second |
+| Delay from sample to prediction | 5 to 7 s, growing | 2 s on a typical reading, up to 9 s |
+| Fleet request, as the interface makes it | 5 to 10 ms | 5 to 42 ms |
+| Ingest replicas | 2 | 2 |
 
-- One inference replica reached about 1,100 samples per second, which is less than the 1,500 arriving. The autoscaler had three replicas running after 35 seconds and four after 80, and from then on inference kept up.
-- Ingest did not need its second replica for throughput. It was added because CPU passed the 60% target.
+- **Nothing is scored in the first 50 seconds.** The robots are new, and a forecast needs 48 hours of readings.
+- **One replica nearly keeps up**, but falls slowly behind. The autoscaler had three replicas running after 86 seconds and four after 101. The delay then stopped growing.
+- **More replicas do not mean more throughput here.** All of them share four cores with the database and the load generator.
 - In normal use each simulated robot sends one sample every 2 seconds, so this load equals 3,000 robots at the interface's speed.
 
-Raw samples: [`kubernetes-1500-robots.json`](../benchmarks/results/kubernetes-1500-robots.json). The delay of 304 s in the second sample is not real waiting: the virtual robots had been used five minutes earlier, and the first reading still counted from that run.
+Raw samples: [`kubernetes-1500-robots.json`](../benchmarks/results/kubernetes-1500-robots.json). The delay of about 490 s in the first 10 seconds is not real waiting: the virtual robots had been used in an earlier run, and their last reading still counted from then.
+
+The time each model needs for one forecast is in the [benchmark report](reports/benchmark-report.md#6-serving).
 
 ## Repeat it
 
 ```sh
 make k8s-up && make k8s-open
-python benchmarks/load_test.py --robots 1500 --out benchmarks/results/mine.json
+python benchmarks/load_test.py --robots 1500 --seconds 300 --out benchmarks/results/mine.json
 ```
 
 The same test can be started from the Infrastructure page.

@@ -1,0 +1,1658 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "PharmaBot Predictive Intelligence",
+  "version": "2.0.0"
+ },
+ "paths": {
+  "/healthz": {
+   "get": {
+    "summary": "Healthz",
+    "operationId": "healthz_healthz_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "type": "object",
+         "title": "Response Healthz Healthz Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/readyz": {
+   "get": {
+    "summary": "Readyz",
+    "operationId": "readyz_readyz_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "type": "object",
+         "title": "Response Readyz Readyz Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/metrics": {
+   "get": {
+    "summary": "Metrics",
+    "operationId": "metrics_metrics_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/spec": {
+   "get": {
+    "summary": "Spec",
+    "operationId": "spec_api_spec_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "type": "object",
+         "title": "Response Spec Api Spec Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/fleet": {
+   "get": {
+    "summary": "Fleet",
+    "operationId": "fleet_api_fleet_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "type": "object",
+         "title": "Response Fleet Api Fleet Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/stream": {
+   "get": {
+    "summary": "Stream",
+    "operationId": "stream_api_stream_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/alerts": {
+   "get": {
+    "summary": "Alerts",
+    "operationId": "alerts_api_alerts_get",
+    "parameters": [
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 500,
+       "minimum": 1,
+       "default": 100,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "additionalProperties": true
+         },
+         "title": "Response Alerts Api Alerts Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/alerts/{alert_id}/ack": {
+   "post": {
+    "summary": "Acknowledge",
+    "operationId": "acknowledge_api_alerts__alert_id__ack_post",
+    "parameters": [
+     {
+      "name": "alert_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Alert Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "default": "",
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Acknowledge Api Alerts  Alert Id  Ack Post"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/events": {
+   "get": {
+    "summary": "Events",
+    "operationId": "events_api_events_get",
+    "parameters": [
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 500,
+       "minimum": 1,
+       "default": 100,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "additionalProperties": true
+         },
+         "title": "Response Events Api Events Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/robots/{robot_id}/telemetry": {
+   "get": {
+    "summary": "Telemetry",
+    "description": "At most ~600 points per channel; longer ranges are averaged into time buckets.",
+    "operationId": "telemetry_api_robots__robot_id__telemetry_get",
+    "parameters": [
+     {
+      "name": "robot_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "pattern": "^[A-Z]{2,8}-\\d{2,6}$",
+       "title": "Robot Id"
+      }
+     },
+     {
+      "name": "minutes",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 1440,
+       "minimum": 1,
+       "default": 10,
+       "title": "Minutes"
+      }
+     },
+     {
+      "name": "format",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "enum": [
+        "json",
+        "csv"
+       ],
+       "type": "string",
+       "default": "json",
+       "title": "Format"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/robots/{robot_id}/predictions/{component}": {
+   "get": {
+    "summary": "Predictions",
+    "description": "Predicted remaining life with its interval, and the simulator's hidden damage.",
+    "operationId": "predictions_api_robots__robot_id__predictions__component__get",
+    "parameters": [
+     {
+      "name": "robot_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "pattern": "^[A-Z]{2,8}-\\d{2,6}$",
+       "title": "Robot Id"
+      }
+     },
+     {
+      "name": "component",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "enum": [
+        "battery",
+        "motor_left",
+        "motor_right",
+        "casters",
+        "lidar",
+        "fan",
+        "controller",
+        "computer"
+       ],
+       "type": "string",
+       "title": "Component"
+      }
+     },
+     {
+      "name": "minutes",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 1440,
+       "minimum": 1,
+       "default": 30,
+       "title": "Minutes"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Predictions Api Robots  Robot Id  Predictions  Component  Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/robots/{robot_id}/timeline": {
+   "get": {
+    "summary": "Timeline",
+    "description": "State of every part over time, so that the twin can be moved back to an earlier hour.",
+    "operationId": "timeline_api_robots__robot_id__timeline_get",
+    "parameters": [
+     {
+      "name": "robot_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "pattern": "^[A-Z]{2,8}-\\d{2,6}$",
+       "title": "Robot Id"
+      }
+     },
+     {
+      "name": "minutes",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 1440,
+       "minimum": 1,
+       "default": 30,
+       "title": "Minutes"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Timeline Api Robots  Robot Id  Timeline Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/robots/{robot_id}/explanations": {
+   "get": {
+    "summary": "Explanations",
+    "description": "Which readings took life away from the parts at risk. Associations, not causes.",
+    "operationId": "explanations_api_robots__robot_id__explanations_get",
+    "parameters": [
+     {
+      "name": "robot_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "pattern": "^[A-Z]{2,8}-\\d{2,6}$",
+       "title": "Robot Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "additionalProperties": true
+         },
+         "title": "Response Explanations Api Robots  Robot Id  Explanations Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/quality": {
+   "get": {
+    "summary": "Quality",
+    "description": "Per robot: hours received out of hours lived, and readings missing or refused.",
+    "operationId": "quality_api_quality_get",
+    "parameters": [
+     {
+      "name": "minutes",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 1440,
+       "minimum": 1,
+       "default": 30,
+       "title": "Minutes"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "additionalProperties": true
+         },
+         "title": "Response Quality Api Quality Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/session": {
+   "post": {
+    "summary": "Session",
+    "operationId": "session_api_session_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Login"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "type": "object",
+         "title": "Response Session Api Session Post"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/robots/{robot_id}/commands": {
+   "post": {
+    "summary": "Command",
+    "operationId": "command_api_robots__robot_id__commands_post",
+    "parameters": [
+     {
+      "name": "robot_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "pattern": "^[A-Z]{2,8}-\\d{2,6}$",
+       "title": "Robot Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "default": "",
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Command"
+       }
+      }
+     }
+    },
+    "responses": {
+     "202": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Command Api Robots  Robot Id  Commands Post"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/audit": {
+   "get": {
+    "summary": "Audit Log",
+    "operationId": "audit_log_api_audit_get",
+    "parameters": [
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 500,
+       "minimum": 1,
+       "default": 100,
+       "title": "Limit"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "default": "",
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "additionalProperties": true
+         },
+         "title": "Response Audit Log Api Audit Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/work-orders": {
+   "get": {
+    "summary": "Work Orders",
+    "operationId": "work_orders_api_work_orders_get",
+    "parameters": [
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 500,
+       "minimum": 1,
+       "default": 100,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "additionalProperties": true
+         },
+         "title": "Response Work Orders Api Work Orders Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "summary": "Create Order",
+    "operationId": "create_order_api_work_orders_post",
+    "parameters": [
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "default": "",
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/WorkOrder"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Create Order Api Work Orders Post"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/work-orders/{order_id}/{step}": {
+   "post": {
+    "summary": "Move Order",
+    "description": "Starting an order stops the robot and swaps the part. The robot's own replacement event\ncloses the order, so an order is never \"done\" on paper only.",
+    "operationId": "move_order_api_work_orders__order_id___step__post",
+    "parameters": [
+     {
+      "name": "order_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Order Id"
+      }
+     },
+     {
+      "name": "step",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "enum": [
+        "start",
+        "cancel"
+       ],
+       "type": "string",
+       "title": "Step"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "default": "",
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Move Order Api Work Orders  Order Id   Step  Post"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/spare-parts": {
+   "get": {
+    "summary": "Spare Parts",
+    "operationId": "spare_parts_api_spare_parts_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "additionalProperties": true,
+          "type": "object"
+         },
+         "type": "array",
+         "title": "Response Spare Parts Api Spare Parts Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/spare-parts/{component}": {
+   "put": {
+    "summary": "Set Stock",
+    "operationId": "set_stock_api_spare_parts__component__put",
+    "parameters": [
+     {
+      "name": "component",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "enum": [
+        "battery",
+        "motor_left",
+        "motor_right",
+        "casters",
+        "lidar",
+        "fan",
+        "controller",
+        "computer"
+       ],
+       "type": "string",
+       "title": "Component"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "default": "",
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Stock"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Set Stock Api Spare Parts  Component  Put"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/maintenance/plan": {
+   "get": {
+    "summary": "Maintenance Plan",
+    "description": "Best shift for every part at risk over the next two weeks of operation.",
+    "operationId": "maintenance_plan_api_maintenance_plan_get",
+    "parameters": [
+     {
+      "name": "technicians",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 10,
+       "minimum": 1,
+       "default": 1,
+       "title": "Technicians"
+      }
+     },
+     {
+      "name": "min_on_duty",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 2000,
+       "minimum": 0,
+       "default": 6,
+       "title": "Min On Duty"
+      }
+     },
+     {
+      "name": "downtime_cost_h",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "number",
+       "maximum": 100000.0,
+       "minimum": 0,
+       "default": 40,
+       "title": "Downtime Cost H"
+      }
+     },
+     {
+      "name": "failure_stop_h",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "number",
+       "maximum": 1000,
+       "minimum": 0,
+       "default": 24,
+       "title": "Failure Stop H"
+      }
+     },
+     {
+      "name": "part_cost",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "number",
+       "maximum": 1000000.0,
+       "minimum": 0,
+       "default": 300,
+       "title": "Part Cost"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Maintenance Plan Api Maintenance Plan Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/models": {
+   "get": {
+    "summary": "Models",
+    "operationId": "models_api_models_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "additionalProperties": true,
+          "type": "object"
+         },
+         "type": "array",
+         "title": "Response Models Api Models Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/evaluation": {
+   "get": {
+    "summary": "Evaluation",
+    "description": "Benchmarks of the shipped models: other conditions, explanations, maintenance policies.",
+    "operationId": "evaluation_api_evaluation_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "type": "object",
+         "title": "Response Evaluation Api Evaluation Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/drift": {
+   "get": {
+    "summary": "Drift",
+    "operationId": "drift_api_drift_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "additionalProperties": true,
+          "type": "object"
+         },
+         "type": "array",
+         "title": "Response Drift Api Drift Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/models/{model_id}/promote": {
+   "post": {
+    "summary": "Promote",
+    "description": "Make a model the champion. Inference replicas pick it up within a few seconds.",
+    "operationId": "promote_api_models__model_id__promote_post",
+    "parameters": [
+     {
+      "name": "model_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Model Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "default": "",
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Promote Api Models  Model Id  Promote Post"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/models/{task}/rollback": {
+   "post": {
+    "summary": "Rollback",
+    "description": "Back to the model that was serving before the current champion.",
+    "operationId": "rollback_api_models__task__rollback_post",
+    "parameters": [
+     {
+      "name": "task",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "enum": [
+        "prognosis",
+        "anomaly"
+       ],
+       "type": "string",
+       "title": "Task"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "default": "",
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Rollback Api Models  Task  Rollback Post"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/training": {
+   "get": {
+    "summary": "Training",
+    "operationId": "training_api_training_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "additionalProperties": true
+         },
+         "title": "Response Training Api Training Get"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "summary": "Start Training",
+    "operationId": "start_training_api_training_post",
+    "parameters": [
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "default": "",
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TrainingRequest"
+       }
+      }
+     }
+    },
+    "responses": {
+     "202": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Start Training Api Training Post"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/infrastructure": {
+   "get": {
+    "summary": "Infrastructure",
+    "operationId": "infrastructure_api_infrastructure_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "type": "object",
+         "title": "Response Infrastructure Api Infrastructure Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/load-test": {
+   "post": {
+    "summary": "Load Test",
+    "operationId": "load_test_api_load_test_post",
+    "parameters": [
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "default": "",
+       "title": "Authorization"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LoadTest"
+       }
+      }
+     }
+    },
+    "responses": {
+     "202": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Load Test Api Load Test Post"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "Command": {
+    "properties": {
+     "type": {
+      "type": "string",
+      "enum": [
+       "replace",
+       "fault",
+       "workload"
+      ],
+      "title": "Type"
+     },
+     "component": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "battery",
+         "motor_left",
+         "motor_right",
+         "casters",
+         "lidar",
+         "fan",
+         "controller",
+         "computer"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Component"
+     },
+     "fault": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "motor_overload",
+         "motor_misaligned",
+         "wheel_impact",
+         "battery_cell",
+         "lidar_heating",
+         "fan_obstruction",
+         "bus_errors",
+         "runaway_process",
+         "brake_drag"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fault"
+     },
+     "hours": {
+      "type": "integer",
+      "maximum": 72.0,
+      "minimum": 4.0,
+      "title": "Hours",
+      "default": 24
+     },
+     "value": {
+      "type": "number",
+      "maximum": 2.0,
+      "minimum": 0.3,
+      "title": "Value",
+      "default": 1.0
+     }
+    },
+    "type": "object",
+    "required": [
+     "type"
+    ],
+    "title": "Command"
+   },
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "type": "array",
+      "title": "Detail"
+     }
+    },
+    "type": "object",
+    "title": "HTTPValidationError"
+   },
+   "LoadTest": {
+    "properties": {
+     "robots": {
+      "type": "integer",
+      "maximum": 2000.0,
+      "minimum": 10.0,
+      "title": "Robots",
+      "default": 300
+     },
+     "seconds": {
+      "type": "integer",
+      "maximum": 900.0,
+      "minimum": 10.0,
+      "title": "Seconds",
+      "default": 120
+     }
+    },
+    "type": "object",
+    "title": "LoadTest"
+   },
+   "Login": {
+    "properties": {
+     "password": {
+      "type": "string",
+      "maxLength": 200,
+      "title": "Password"
+     }
+    },
+    "type": "object",
+    "required": [
+     "password"
+    ],
+    "title": "Login"
+   },
+   "Stock": {
+    "properties": {
+     "stock": {
+      "type": "integer",
+      "maximum": 999.0,
+      "minimum": 0.0,
+      "title": "Stock"
+     },
+     "reorder_at": {
+      "type": "integer",
+      "maximum": 999.0,
+      "minimum": 0.0,
+      "title": "Reorder At",
+      "default": 1
+     }
+    },
+    "type": "object",
+    "required": [
+     "stock"
+    ],
+    "title": "Stock"
+   },
+   "TrainingRequest": {
+    "properties": {
+     "model": {
+      "type": "string",
+      "enum": [
+       "lstm",
+       "lstm_physics",
+       "gru",
+       "tcn",
+       "transformer",
+       "survival",
+       "autoencoder"
+      ],
+      "title": "Model"
+     },
+     "robots": {
+      "type": "integer",
+      "maximum": 400.0,
+      "minimum": 20.0,
+      "title": "Robots",
+      "default": 60
+     },
+     "epochs": {
+      "type": "integer",
+      "maximum": 40.0,
+      "minimum": 1.0,
+      "title": "Epochs",
+      "default": 6
+     },
+     "learning_rate": {
+      "type": "number",
+      "maximum": 0.1,
+      "minimum": 1e-05,
+      "title": "Learning Rate",
+      "default": 0.002
+     },
+     "seed": {
+      "type": "integer",
+      "maximum": 10000.0,
+      "minimum": 0.0,
+      "title": "Seed",
+      "default": 0
+     }
+    },
+    "type": "object",
+    "required": [
+     "model"
+    ],
+    "title": "TrainingRequest"
+   },
+   "ValidationError": {
+    "properties": {
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "type": "array",
+      "title": "Location"
+     },
+     "msg": {
+      "type": "string",
+      "title": "Message"
+     },
+     "type": {
+      "type": "string",
+      "title": "Error Type"
+     },
+     "input": {
+      "title": "Input"
+     },
+     "ctx": {
+      "type": "object",
+      "title": "Context"
+     }
+    },
+    "type": "object",
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError"
+   },
+   "WorkOrder": {
+    "properties": {
+     "robot_id": {
+      "type": "string",
+      "pattern": "^[A-Z]{2,8}-\\d{2,6}$",
+      "title": "Robot Id"
+     },
+     "component": {
+      "type": "string",
+      "enum": [
+       "battery",
+       "motor_left",
+       "motor_right",
+       "casters",
+       "lidar",
+       "fan",
+       "controller",
+       "computer"
+      ],
+      "title": "Component"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "predictive",
+       "preventive"
+      ],
+      "title": "Kind",
+      "default": "predictive"
+     }
+    },
+    "type": "object",
+    "required": [
+     "robot_id",
+     "component"
+    ],
+    "title": "WorkOrder"
+   }
+  }
+ }
+}

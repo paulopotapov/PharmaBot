@@ -2,6 +2,8 @@
 
 import json
 import struct
+import subprocess
+import sys
 
 import numpy as np
 from pharmabot_ml.dataset import N_FEATURES
@@ -62,3 +64,10 @@ def test_champion_was_chosen_on_validation(registry):
     deployable = [m for m in registry if m["task"] == "prognosis" and m["stage"] != "baseline"]
     best = min(deployable, key=lambda m: m["metrics"]["val"]["mae_last30d_h"])
     assert best["stage"] == "champion"
+
+
+def test_documents_show_the_measured_numbers(root):
+    """Tables in README.md and docs/ come from the files above; `make docs` refreshes them."""
+    check = [sys.executable, "benchmarks/report.py", "--check"]
+    result = subprocess.run(check, cwd=root, capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr

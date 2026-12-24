@@ -12,16 +12,23 @@ Set these in `infrastructure/.env`, then run `make up` again.
 | `SIM_ROBOTS` | 8 | Simulated robots |
 | `SIM_STEP_SECONDS` | 2 | Seconds between samples. Each sample is one operating hour. |
 | `TRAIN_THREADS` | 2 | CPU threads for training |
+| `GRAFANA_PORT`, `PROMETHEUS_PORT`, `JAEGER_PORT` | 3000, 9090, 16686 | Only used by `make up-observability` |
 
 ## Common tasks
 
-**Train and promote a model.** Sign in, open AI Models, choose an architecture and start. The trainer scores the result against the current champion on robots neither has seen. A model that is clearly worse is archived. Otherwise it becomes a candidate and waits for somebody to press Promote. Inference switches without a restart.
+**Train and promote a model.** Sign in, open AI Models, choose an architecture and start. The trainer scores the result against the current champion on robots neither has seen. A model that is worse is archived. Otherwise it becomes a candidate and waits for somebody to press "Put in production". Inference switches without a restart.
 
-**Go back to an earlier model.** Promote it from the same table.
+**Go back to the previous model.** AI Models shows a "Go back" button as soon as there is one.
 
-**Connect real robots.** Publish the JSON that [`publisher.py`](../telemetry-simulator/pharmabot_sim/publisher.py) sends to `pharmabot/v1/<robot>/telemetry`, and stop the simulator service. Read [the limits](model-card.md#limits) first.
+**Repair a robot.** Create a work order from the forecast, the plan or the digital twin, then start it under Maintenance, Work orders. Starting needs a part in stock and stops the robot for eight operating hours. The order closes when the robot reports the new part.
 
-**Start from zero.** `docker compose -f infrastructure/compose.yaml down --volumes` deletes all telemetry, models trained in the interface and MLflow runs.
+**Watch the platform itself.** `make up-observability` adds Grafana on <http://localhost:3000>, Prometheus on port 9090 and Jaeger on port 16686. Alert rules are in [`alerts.yml`](../infrastructure/observability/alerts.yml); Prometheus shows them, and sending them somewhere needs an Alertmanager.
+
+**Connect real robots.** See [Connecting robots](robot-integration.md).
+
+**Come from version 1.** The telemetry contract and the tables changed. The migration stops with a message instead of guessing. `make reset` deletes the old data, then `make up` starts again.
+
+**Start from zero.** `make reset` deletes all telemetry, models trained in the interface and MLflow runs.
 
 ## When something looks wrong
 
@@ -32,8 +39,10 @@ Set these in `infrastructure/.env`, then run `make up` again.
 | Forecasts lag behind | The delay of `inference`. In Kubernetes it adds replicas; in Compose run `docker compose -f infrastructure/compose.yaml up -d --scale inference=3`. |
 | Replica counts do not change in Kubernetes | `kubectl -n pharmabot get hpa`. Unknown CPU means metrics-server is not ready. |
 | A training job hangs | A job whose worker stopped reporting is picked up again by the next free trainer |
+| An estimate says it rests on few readings | Telemetry, Data quality: it names the weakest sensor |
+| A channel is marked as drifting | The live fleet differs from the training data. Check the sensors first, then consider retraining on data of this site. |
 
-Every service exposes its load, rate and delay through the database, and the API also serves Prometheus metrics at `/metrics` inside the network.
+Every service writes its load, rate and delay to the database for the Infrastructure page, and serves Prometheus metrics inside the network.
 
 ## Publishing images
 

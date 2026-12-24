@@ -182,3 +182,30 @@ Simulator and data come first because every model result depends on them. The in
 | 08 Operations | A bad model is blocked, a good one can be rolled back, and drift is raised on a shifted fleet |
 | 09 Robotics | Each adapter turns a recorded message into the contract, and none can send motion commands |
 | 10 Release | Every number in the documents comes from a file in `benchmarks/results` |
+
+## Follow-up
+
+Added after version 2 was finished. The text above is unchanged.
+
+| ID | State | What was done |
+|---|---|---|
+| F-01 | Closed | Ranges must hold for parts in their last 30 days, and that coverage is reported ([card](../cards/prognosis-model.md)) |
+| F-02 | **Open** | Smaller, but every model is still optimistic in the last three days. The cards say so. |
+| F-03 | Closed | A bad reading becomes missing and the rest of the sample is kept |
+| F-04 | Closed | Samples are placed on an hourly grid, so a gap stays a gap |
+| F-05 | Closed | Identical neutral robots, colour only on the badges, custom dropdowns, new hospital floor |
+| F-06 | Closed | The load test was repeated and its raw file is in `benchmarks/results` |
+| F-07, F-08 | Closed | Samples from the future are refused, impossible values are treated as missing |
+| F-09 | Closed | Live data is compared with training data, channel by channel |
+| F-10 | Closed | Audit log on the Infrastructure page. It cannot name a person, because there is one operator role. |
+| F-11 | Closed | Metrics, alert rules, a dashboard and traces |
+| F-12 | Closed | Component tests for the interface |
+| F-13 | Closed | Exact Shapley values, tested for faithfulness |
+| F-14 | Closed | Work orders, stock, planner and policy comparison |
+| F-15 | Closed | Contract with ROS 2 and VDA 5050 adapters, tested on example messages, not on a robot |
+| F-16 | **Partly** | Old addresses are forgotten. The count is still per replica. |
+| F-17 | Closed | State is a NumPy archive with pickling off |
+| F-18 | Closed | Base images are pinned by digest |
+| F-19 | Closed | `npm audit` reports no advisories for the desktop build |
+
+Still not verified: the Google Cloud installation, the trainer inside Kubernetes, and the enforcement of network policies.

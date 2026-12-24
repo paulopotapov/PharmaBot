@@ -1,4 +1,4 @@
-.PHONY: help env build up up-observability down reset logs test benchmarks test-integration lint cad train k8s-up k8s-open k8s-observe k8s-down gcp-up gcp-down demo app
+.PHONY: help env build up up-observability down reset logs test benchmarks docs test-integration lint cad train k8s-up k8s-open k8s-observe k8s-down gcp-up gcp-down demo app
 COMPOSE = docker compose --project-directory infrastructure -f infrastructure/compose.yaml
 PY ?= .venv/bin/python
 
@@ -48,6 +48,9 @@ train: .venv     ## Retrain every shipped model (about 45 minutes on 4 cores)
 	cd machine-learning && ../$(PY) -m pharmabot_ml.cli bundle
 benchmarks: .venv  ## Measure the shipped models again (about 20 minutes)
 	for b in conditions speed explanations policies bundle; do $(PY) benchmarks/evaluate_models.py $$b || exit 1; done
+docs: .venv      ## Refresh the API description and every table in README.md and docs/
+	$(PY) benchmarks/export_openapi.py
+	$(PY) benchmarks/report.py
 
 k8s-up: build    ## Install on a local kind cluster with autoscaling
 	./infrastructure/k8s/up.sh
