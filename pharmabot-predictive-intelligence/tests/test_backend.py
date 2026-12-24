@@ -8,8 +8,8 @@ from pharmabot_adapters.contract import Event
 from pharmabot_api import main, security
 from pharmabot_api.ingest import Row, parse
 from pharmabot_api.levels import wear_level
+from pharmabot_api.migrate import seed_models
 from pharmabot_api.settings import settings
-from pharmabot_mlops.gate import passes
 from pharmabot_sim.physics import FleetConfig, FleetSimulator
 from pharmabot_sim.publisher import telemetry_message
 from pharmabot_sim.spec import CHANNEL_KEYS
@@ -133,25 +133,6 @@ def test_alert_levels():
     assert wear_level(100, 0.8) == "critical"
 
 
-def test_gate_blocks_worse_models():
-    champion = {
-        "mae_last30d_h": 70,
-        "risk_pr_auc": 0.94,
-        "brier": 0.012,
-        "interval_coverage_last30d": 0.8,
-    }
-
-    def verdict(**changes):
-        return passes("prognosis", champion | changes, champion)[0]
-
-    assert verdict(mae_last30d_h=70.5)
-    assert not verdict(mae_last30d_h=80)
-    assert not verdict(risk_pr_auc=0.80)
-    assert not verdict(brier=0.02)
-    assert not verdict(interval_coverage_last30d=0.6)
-    assert passes("prognosis", champion, None)[0]
-
-
 def test_reading_the_audit_log_needs_a_session(client):
     assert client.get("/api/audit").status_code == 401
     assert client.put("/api/spare-parts/fan", json={"stock": 3}).status_code == 401
@@ -163,3 +144,34 @@ def test_guessing_clients_are_forgotten(client, monkeypatch):
         security._attempts[f"old-{k}"].append(-1000.0)
     client.post("/api/session", json={"password": "guess"})
     assert len(security._attempts) == 1
+
+
+class ModelTable:
+    """Stands in for a database that already holds some models."""
+
+    def __init__(self, rows=()):
+        self.rows, self.added = list(rows), {}
+
+    def execute(self, sql, values=()):
+        if sql.startswith("INSERT"):
+            _, name, stage, *_, serving = values
+            self.added[name] = (stage, serving)
+        return SimpleNamespace(fetchall=lambda: self.rows)
+
+
+def test_a_new_release_never_replaces_the_serving_model(root, registry):
+    folder = root / "machine-learning/artifacts"
+    empty = ModelTable()
+    seed_models(empty, folder)
+    assert empty.added == {m["name"]: (m["stage"], m["stage"] == "champion") for m in registry}
+
+    newest = next(m for m in registry if m["task"] == "prognosis" and m["stage"] == "champion")
+    others = [(m["name"], m["task"], "archived", True) for m in registry if m is not newest]
+    trained_here = (newest["name"], "prognosis", "champion", False)
+    running = ModelTable([*others, trained_here])
+    seed_models(running, folder)
+    assert running.added == {newest["name"]: ("candidate", False)}
+
+    again = ModelTable([*others, trained_here, (newest["name"], "prognosis", "candidate", True)])
+    seed_models(again, folder)
+    assert not again.added

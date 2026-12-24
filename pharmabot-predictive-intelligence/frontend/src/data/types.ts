@@ -94,6 +94,7 @@ export interface Evaluation {
     anomaly: Record<string, AnomalyMetrics>;
   };
   speed: {
+    batch?: number; // the recording of version 2 has none, it used 256
     models: Record<string, {
       latency_ms_p50: number; latency_ms_p95: number; windows_per_second: number;
       memory_mb: number; file_mb: number;
@@ -109,12 +110,14 @@ export interface Evaluation {
     robots: number; hours: number; policies: PolicyResult[];
     assumptions: { downtime_cost_h: number; planned_stop_h: number; failure_stop_h: number; part_cost: number };
   };
-  dataset: { sha256: string; robot_hours: number; failures: number; missing_share: number; spec: { robots: number; hours: number } };
+  dataset: { sha256: string; robot_hours: number; failures: number; missing_share: number; robots: number };
 }
 export interface AnomalyMetrics {
   roc_auc: number; pr_auc: number; recall: number; false_alarm_rate: number;
   recall_by_fault: Record<string, number | null>; alarms_on_broken_sensors?: number;
 }
+/** Of the acceptance checks: `gate` for models trained here, `final_evaluation` for shipped ones. */
+interface Verdict { passed: boolean; reason: string }
 export interface Model {
   id: number; task: "prognosis" | "anomaly"; name: string;
   stage: "champion" | "candidate" | "archived" | "baseline";
@@ -123,7 +126,7 @@ export interface Model {
   curve: Record<string, number>[];
   meta: {
     parameters?: number; train_seconds?: number;
-    gate?: { passed: boolean; reason: string }; config?: { robots: number; epochs: number };
+    gate?: Verdict; final_evaluation?: Verdict; config?: { robots: number; epochs: number };
   };
   mlflow_run_id: string | null; created_at: string; promoted_at: string | null;
 }

@@ -59,7 +59,7 @@ def test_contributions_add_up_and_find_the_cause():
 
     def model(x):
         share = 0.9 - 0.3 * x[:, -1, column] - 0.1 * x[:, -1, column] * x[:, -1, age]
-        return np.repeat(share[:, None], N_COMPONENTS, 1)
+        return np.repeat(share[:, None], N_COMPONENTS, 1) * RUL_CAP_H  # hours, as shown
 
     e = shapley(model, np.ones((WINDOW, N_FEATURES)), np.zeros(N_FEATURES), "fan")
     assert np.isclose(e.rul_h, 0.5 * RUL_CAP_H) and np.isclose(e.healthy_h, 0.9 * RUL_CAP_H)

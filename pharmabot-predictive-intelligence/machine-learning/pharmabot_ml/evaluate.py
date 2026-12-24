@@ -3,20 +3,12 @@
 from __future__ import annotations
 
 import numpy as np
-from pharmabot_features.outputs import (
-    CRITICAL_RISK,
-    INTERVAL_COVERAGE,
-    INTERVAL_EDGES,
-    Prognosis,
-    logit,
-)
+from pharmabot_features.outputs import CRITICAL_RISK, Prognosis, logit
 from pharmabot_sim.spec import COMPONENT_KEYS, N_COMPONENTS, RUL_CAP_H
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import average_precision_score, roc_auc_score
 
 from .dataset import Labels
-
-MIN_CALIBRATION_WINDOWS = 40
 
 
 def expected_calibration_error(risk: np.ndarray, fails: np.ndarray, bins: int = 10) -> float:
@@ -80,78 +72,55 @@ def prognosis_metrics(p: Prognosis, y: Labels) -> dict:
     }
 
 
-def fit_intervals(rul_pred: np.ndarray, y: Labels) -> dict:
-    """Error quantiles on validation robots, by component and predicted value.
-
-    Most parts are healthy, so quantiles over all windows describe healthy parts and are far too
-    narrow for worn ones. The lower and upper bound therefore also have to hold for the windows
-    that end in a failure within the cap.
-    """
-    tail = (1 - INTERVAL_COVERAGE) / 2
-    residual = np.where(y.known, y.rul_h - rul_pred, np.nan)
-    near = y.known & (y.rul_h < RUL_CAP_H)
-    which = np.clip(np.digitize(rul_pred, INTERVAL_EDGES) - 1, 0, len(INTERVAL_EDGES) - 2)
-    low, high = np.zeros((N_COMPONENTS, len(INTERVAL_EDGES) - 1)), None
-    high = low.copy()
-    for b in range(low.shape[1]):
-        for c in range(N_COMPONENTS):
-            groups = []
-            for keep in (y.known, near):
-                r = residual[:, c][(which[:, c] == b) & keep[:, c]]
-                if len(r) < MIN_CALIBRATION_WINDOWS:  # too few for this part, use all parts
-                    r = residual[(which == b) & keep]
-                if len(r):
-                    groups.append((np.quantile(r, tail), np.quantile(r, 1 - tail)))
-            low[c, b] = min((g[0] for g in groups), default=-RUL_CAP_H / 4)
-            high[c, b] = max((g[1] for g in groups), default=RUL_CAP_H / 4)
-    return {
-        "edges": INTERVAL_EDGES.tolist(),
-        "low": low.round(2).tolist(),
-        "high": high.round(2).tolist(),
-        "coverage": INTERVAL_COVERAGE,
-    }
-
-
 def fit_calibration(risk: np.ndarray, y: Labels) -> dict:
-    """Platt scaling on validation robots, so that 30% means 30 out of 100."""
+    """Platt scaling on calibration robots, so that 30% means 30 out of 100."""
     z, f = logit(risk[y.known_risk]), y.fails[y.known_risk]
     m = LogisticRegression(alpha=1e-6).fit(z[:, None], f)
     return {"slope": float(m.coef_[0, 0]), "intercept": float(m.intercept_[0])}
 
 
-def alarm_metrics(risk: np.ndarray, y: Labels, robot: np.ndarray, hour: np.ndarray) -> dict:
-    """What a maintenance team would live with, if every critical alarm was acted upon.
+def alarm_table(risk: np.ndarray, y: Labels, robot: np.ndarray, hour: np.ndarray) -> dict:
+    """What a maintenance team would live with, per robot and component, if every critical alarm
+    was acted upon.
 
-    Windows must be sorted by robot and evenly spaced. An alarm starts when the risk crosses the
-    critical limit. It is false when the part then lives longer than twice the horizon.
+    Windows must be sorted by robot and hour, and evenly spaced. An alarm starts when the risk
+    crosses the critical limit. It is false when the part then lives longer than twice the
+    horizon. A failure counts as announced when an alarm was on at least 24 hours before it.
     """
-    leads, misses, false, months = [], 0, 0, 0.0
     step = int(np.median(np.diff(hour)[np.diff(hour) > 0]))
-    for r in np.unique(robot):
-        m = robot == r
-        months += m.sum() * step / 720
-        for c in range(N_COMPONENTS):
-            k, rul, on = y.known[m, c], y.rul_h[m, c], risk[m, c] >= CRITICAL_RISK
-            starts = on & ~np.concatenate([[False], on[:-1]])
-            false += int((starts & k & (rul > 336)).sum())
-            # one life per failure: windows of the same life share hour + rul
-            end = (hour[m] + rul)[k & (rul < RUL_CAP_H)].round().astype(int)
-            rul_c, on_c = rul[k & (rul < RUL_CAP_H)], on[k & (rul < RUL_CAP_H)]
-            for e in np.unique(end):
-                life = end == e
-                if rul_c[life].min() > 2 * step:
-                    continue  # the history stops before the failure
-                warned = rul_c[life][on_c[life]]
-                if len(warned) and warned.max() >= 24:
-                    leads.append(float(warned.max()))
-                else:
-                    misses += 1
-    n = len(leads) + misses
+    names, index = np.unique(robot, return_inverse=True)
+    shape, on = (len(names), N_COMPONENTS), risk >= CRITICAL_RISK
+    first = np.concatenate([[True], index[1:] != index[:-1]])
+    before = np.concatenate([on[:1], on[:-1]]) & ~first[:, None]
+    false = np.zeros(shape)
+    w, c = np.nonzero(on & ~before & y.known & (y.rul_h > 336))
+    np.add.at(false, (index[w], c), 1)
+
+    # one life per failure: windows of the same life share hour + remaining life
+    w, c = np.nonzero(y.known & (y.rul_h < RUL_CAP_H))
+    rul, end = y.rul_h[w, c], (hour[w] + y.rul_h[w, c]).round().astype(np.int64)
+    lives, life = np.unique(np.stack([index[w], c, end]), axis=1, return_inverse=True)
+    last, lead = np.full(lives.shape[1], np.inf), np.full(lives.shape[1], -np.inf)
+    np.minimum.at(last, life, rul)
+    np.maximum.at(lead, life, np.where(on[w, c], rul, -np.inf))
+    seen = last <= 2 * step  # otherwise the history stops before the failure
+    announced = seen & (lead >= 24)
+    failures, warned = np.zeros(shape), np.zeros(shape)
+    np.add.at(failures, tuple(lives[:2, seen]), 1)
+    np.add.at(warned, tuple(lives[:2, announced]), 1)
+    months = np.bincount(index) * step / 720
+    return {"warned": warned, "failures": failures, "false": false, "months": months,
+            "leads": lead[announced].tolist()}  # fmt: skip
+
+
+def alarm_metrics(risk: np.ndarray, y: Labels, robot: np.ndarray, hour: np.ndarray) -> dict:
+    t = alarm_table(risk, y, robot, hour)
+    n = int(t["failures"].sum())
     return {
         "failures": n,
-        "warned_a_day_ahead": len(leads) / max(n, 1),
-        "median_lead_h": float(np.median(leads)) if leads else 0.0,
-        "false_alarms_per_robot_month": false / max(months, 1e-9),
+        "warned_a_day_ahead": float(t["warned"].sum()) / max(n, 1),
+        "median_lead_h": float(np.median(t["leads"])) if t["leads"] else 0.0,
+        "false_alarms_per_robot_month": float(t["false"].sum() / max(t["months"].sum(), 1e-9)),
     }
 
 

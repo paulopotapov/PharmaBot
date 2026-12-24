@@ -21,10 +21,11 @@ from .dataset import N_FEATURES, summary
 
 OPSET = 18
 OUTPUTS = ("rul", "risk")
+DECIMALS = 4  # of the statistics that trees see. A channel usually spreads over about 1
 
 
 class SummaryFeatures(nn.Module):
-    """Same statistics as `pharmabot_features.pipeline.summary`, as a graph."""
+    """Same statistics as `pharmabot_features.pipeline.summary`, rounded, as a graph."""
 
     def forward(self, window: torch.Tensor) -> torch.Tensor:
         ch, half = window[..., :N_CHANNELS], WINDOW // 2
@@ -33,7 +34,8 @@ class SummaryFeatures(nn.Module):
         std = (ch - mean.unsqueeze(1)).pow(2).mean(1).sqrt()
         trend = ch[:, half:].mean(1) - ch[:, :half].mean(1)
         missing = window[..., -1:].mean(1)
-        return torch.cat([mean, std, ch.amax(1), trend, age, missing], 1)
+        out = torch.cat([mean, std, ch.amax(1), trend, age, missing], 1)
+        return torch.round(out * 10**DECIMALS) / 10**DECIMALS
 
 
 def _prepare(model: onnx.ModelProto, prefix: str, ir_version: int) -> onnx.ModelProto:
@@ -84,6 +86,13 @@ def _output_infos() -> list:
     ]
 
 
+def tree_inputs(statistics: np.ndarray) -> np.ndarray:
+    """Trees split between single values, and many statistics repeat, for example the mean of a
+    counter. NumPy and ONNX disagree on their last digits, which sent 1% of the windows to another
+    leaf and moved single forecasts by up to a day. Rounded numbers are the same for both."""
+    return np.round(statistics, DECIMALS)
+
+
 def trees_to_onnx(regressors: list, classifiers: list, sample: np.ndarray) -> bytes:
     """`sample` is a batch of windows used to check the conversion."""
     example = torch.from_numpy(sample[:3])
@@ -101,7 +110,7 @@ def trees_to_onnx(regressors: list, classifiers: list, sample: np.ndarray) -> by
     onnx.save_model(program.model_proto, buffer)
     front = onnx.load_from_string(buffer.getvalue())
     models, nodes = [_prepare(front, "f_", front.ir_version)], []
-    x = summary(sample[:2]).astype(np.float32)
+    x = tree_inputs(summary(sample[:2])).astype(np.float32)
     rul, risk = [], []
     for i, (r, c) in enumerate(zip(regressors, classifiers, strict=True)):
         for kind, est, options in (("r", r, None), ("c", c, {"zipmap": False})):
@@ -136,11 +145,11 @@ def trees_to_onnx(regressors: list, classifiers: list, sample: np.ndarray) -> by
     blob = _join(
         [head, *trees], tail, [one, cap, zero, unit], _output_infos(), [head.graph.input[0].name]
     )
-    flat = summary(sample)
+    flat = tree_inputs(summary(sample))
     expected = np.column_stack([m.predict(flat) for m in regressors]).clip(0, RUL_CAP_H)
     got = run(blob, sample)[0] * RUL_CAP_H
-    # trees split on 64-bit thresholds, ONNX compares in 32 bits: single samples may switch leaf
-    if np.mean(np.abs(expected - got)) > 0.5:
+    # a statistic right between two rounded values may still go either way, about 1 in 10,000
+    if np.mean(np.abs(expected - got)) > 0.02:
         raise RuntimeError("converted trees differ from scikit-learn")
     return blob
 

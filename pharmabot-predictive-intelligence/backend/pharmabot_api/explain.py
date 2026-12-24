@@ -22,10 +22,9 @@ from pharmabot_sim.spec import (
     COMPONENTS,
     N_CHANNELS,
     N_COMPONENTS,
-    RUL_CAP_H,
 )
 
-Predict = Callable[[np.ndarray], np.ndarray]  # windows -> remaining life as a share of the cap
+Predict = Callable[[np.ndarray], np.ndarray]  # windows -> remaining life in hours, as shown
 INDEX = {c.key: i for i, c in enumerate(CHANNELS)}
 OPERATION = tuple(i for i, c in enumerate(CHANNELS) if c.group == "operation")
 
@@ -59,7 +58,7 @@ def shapley(predict: Predict, window: np.ndarray, healthy: np.ndarray, component
         use[:, columns] = present[:, [p]]
     batch = np.where(use[:, None], window, healthy).astype(np.float32)
     k = COMPONENT_KEYS.index(component)
-    value = np.clip(predict(batch)[:, k], 0, 1) * RUL_CAP_H
+    value = predict(batch)[:, k]
     size = present.sum(1)
     weight = np.array([factorial(s) * factorial(n - s - 1) / factorial(n) for s in range(n)])
     hours = {}

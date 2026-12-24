@@ -98,6 +98,17 @@ def test_work_order_closes_only_when_the_robot_reports_the_new_part(api):
     assert any(a["action"] == "start work order" and a["target"] == "PB-06" for a in log)
 
 
+def test_only_judged_models_go_into_production(api):
+    """Models that are shipped for comparison never passed the acceptance checks."""
+    models = api.get("/api/models").json()
+    unjudged = next(m for m in models if m["stage"] == "archived" and not m["promoted_at"])
+    path = f"/api/models/{unjudged['id']}/promote"
+    assert api.post(path, headers=sign_in(api)).status_code == 409
+    champions = {m["id"] for m in models if m["stage"] == "champion"}
+    after = api.get("/api/models").json()
+    assert {m["id"] for m in after if m["stage"] == "champion"} == champions
+
+
 def test_planning_history_and_quality_answer(api):
     plan = api.get("/api/maintenance/plan?technicians=2").json()
     assert all(v["shift"] is None or 0 <= v["shift"] < plan["shifts"] for v in plan["visits"])

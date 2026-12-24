@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from dataclasses import asdict, dataclass, field, replace
+from dataclasses import asdict, dataclass, field, fields, replace
 
 import numpy as np
 from pharmabot_features.pipeline import N_FEATURES, Normaliser, clean, summary
@@ -26,13 +26,33 @@ class DatasetSpec:
     name: str
     robots: int
     hours: int
-    seed: int
+    seed: int | list[int]
     skip_hours: int = 0  # leave out the first hours, to test on a later period
     config: FleetConfig = field(default_factory=FleetConfig)
 
 
 # part of every training fleet is maintained preventively, so censored lives are learned too
 TRAINING = DatasetSpec("training", 240, 6000, 1234, config=FleetConfig(preventive_share=0.25))
+# since PPI-1200 as many robots again are unlike the usual ones. They work less or more, at colder
+# or warmer sites, because a model that has only seen one kind of fleet has to guess how fast parts
+# wear in another one. Half of them have worked for 6,000 hours before the recording starts: when
+# every robot begins with new parts, the only old parts a model ever sees are those that last
+OPERATION = (
+    # share of the usual work, site temperature in °C, hours worked before
+    (1.0, 22, 6000), (0.7, 26, 0), (0.8, 18, 6000), (0.9, 30, 0), (1.1, 16, 6000),
+    (1.2, 28, 0), (1.3, 20, 6000), (1.4, 24, 0), (1.5, 32, 6000), (1.45, 18, 0),
+)  # fmt: skip
+# robots that no weight is trained on: they turn raw answers into lives, ranges and risks. Some
+# parts fail less than once per robot, and with 480 robots their ranges were up to 4 points off.
+# Several fleets instead of one, because they can be simulated one after the other to save memory.
+# The last two are recorded only after 5,000 hours of work
+CALIBRATION = tuple(
+    DatasetSpec(f"calibration_{seed}", robots, 5000 + worked, seed, skip_hours=worked)
+    for robots, seed, worked in (
+        (480, 3001, 0), (240, 3010, 0), (240, 3011, 0), (240, 3014, 5000), (240, 3015, 5000),
+    )
+)  # fmt: skip
+CALIBRATION_STRIDE = 24  # hours between two windows of a robot
 BASE = DatasetSpec("new_robots", 40, 5000, 555)
 SHIFTED: dict[str, tuple[str, DatasetSpec]] = {
     "new_robots": ("New robots, same conditions", BASE),
@@ -86,6 +106,24 @@ class Split:
     hour: np.ndarray
 
 
+def varied(robots: int, hours: int) -> list[DatasetSpec]:
+    """Small fleets under the conditions of OPERATION, `robots` in total, `hours` recorded."""
+    share = [len(part) for part in np.array_split(np.arange(robots), len(OPERATION))]
+    return [
+        replace(
+            TRAINING,
+            name=f"varied_{i}",
+            robots=n,
+            hours=hours + worked,
+            skip_hours=worked,
+            seed=1300 + i,
+            config=replace(TRAINING.config, workload_scale=workload, site_temp_c=temperature),
+        )
+        for i, (n, (workload, temperature, worked)) in enumerate(zip(share, OPERATION, strict=True))
+        if n
+    ]
+
+
 def simulate(spec: DatasetSpec) -> History:
     n = spec.robots
     sim = FleetSimulator(n, spec.seed, spec.config)
@@ -118,6 +156,13 @@ def simulate(spec: DatasetSpec) -> History:
     return History(*(a[:, k] for a in arrays))
 
 
+def together(histories: list[History]) -> History:
+    """Several fleets as one, robot after robot."""
+    return History(
+        *(np.concatenate([getattr(h, f.name) for h in histories]) for f in fields(History))
+    )
+
+
 def fingerprint(h: History) -> str:
     digest = hashlib.sha256()
     for a in (h.channels, h.age_h, h.rul_h):
@@ -125,10 +170,11 @@ def fingerprint(h: History) -> str:
     return digest.hexdigest()
 
 
-def describe(spec: DatasetSpec, h: History) -> dict:
+def describe(specs: list[DatasetSpec], h: History) -> dict:
     """What a dataset card needs."""
     return {
-        "spec": json.loads(json.dumps(asdict(spec))),
+        "robots": len(h.channels),
+        "fleets": [json.loads(json.dumps(asdict(spec))) for spec in specs],
         "sha256": fingerprint(h),
         "robot_hours": int(h.channels.shape[0] * h.channels.shape[1]),
         "missing_share": float(np.isnan(h.channels).mean()),
@@ -173,6 +219,11 @@ def labels(h: History, s: Split) -> Labels:
     rul, cens = h.rul_h[s.robot, s.hour], h.censored[s.robot, s.hour]
     fails = ((rul <= RISK_HORIZON_H) & ~cens).astype(np.float32)
     return Labels(rul, fails, ~cens, ~cens | (rul > RISK_HORIZON_H))
+
+
+def join(parts: list[Labels]) -> Labels:
+    """The labels of several fleets, one after the other."""
+    return Labels(*(np.concatenate([getattr(y, f.name) for y in parts]) for f in fields(Labels)))
 
 
 def cleaned(h: History):

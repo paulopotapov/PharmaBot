@@ -1,0 +1,25 @@
+{
+  "prognosis": {
+    "component_coverage": { "low": 0.75, "high": 0.85, "min_lives": 100 },
+    "near_failure_bias": { "fleet_h": 5, "component_h": 10 },
+    "detection": {
+      "pr_auc": 0.9, "pr_auc_loss": 0.01,
+      "warned": 0.97, "warned_loss": 0.01,
+      "false_alarms": 0.1
+    },
+    "interval": { "width_h": 260, "score_excess": 0.02 },
+    "shift": {
+      "coverage_low": 0.7, "coverage_high": 0.9, "component_coverage_low": 0.6,
+      "bias_h": 15, "pr_auc_loss": 0.01
+    },
+    "resources": {
+      "latency_ms_p95": 5, "windows_per_second": 2000, "memory_mb": 200, "file_mb": 20
+    }
+  },
+  "anomaly": {
+    "against_champion": { "pr_auc_loss": 0.02, "false_alarm_excess": 0.5 }
+  },
+  "evaluation": {
+    "robots": 400, "shifted_robots": 150, "hours": 5000, "stride_h": 24, "resamples": 400
+  }
+}

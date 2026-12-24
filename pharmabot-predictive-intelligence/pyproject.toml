@@ -50,6 +50,9 @@ pharmabot_api = "backend/pharmabot_api"
 pharmabot_ml = "machine-learning/pharmabot_ml"
 pharmabot_mlops = "mlops/pharmabot_mlops"
 
+[tool.setuptools.package-data]
+pharmabot_mlops = ["gates.json"]
+
 [tool.ruff]
 line-length = 100
 target-version = "py312"

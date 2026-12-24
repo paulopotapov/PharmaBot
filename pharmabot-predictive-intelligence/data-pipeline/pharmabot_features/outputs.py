@@ -24,11 +24,28 @@ class Prognosis:
 
 
 def interpret(rul_share: np.ndarray, risk: np.ndarray, meta: dict) -> Prognosis:
-    rul = np.clip(rul_share * RUL_CAP_H, 0, RUL_CAP_H)
-    low, high = apply_intervals(rul, meta["intervals"])
+    rul = remaining_life(rul_share, meta)
+    if table := meta.get("life_table"):
+        low, high = (look_up(rul_share, table, end) for end in ("low_h", "high_h"))
+    else:
+        low, high = apply_intervals(rul, meta["intervals"])
     return Prognosis(
         rul, np.minimum(low, rul), np.maximum(high, rul), calibrate(risk, meta.get("calibration"))
     )
+
+
+def remaining_life(rul_share: np.ndarray, meta: dict) -> np.ndarray:
+    """The hours people see. Models from version 2.0.0 have no table and show the raw answer."""
+    if table := meta.get("life_table"):
+        return look_up(rul_share, table, "life_h")
+    return np.clip(rul_share * RUL_CAP_H, 0, RUL_CAP_H)
+
+
+def look_up(rul_share: np.ndarray, table: dict, column: str) -> np.ndarray:
+    """One value per component, interpolated between the rows of its calibration table."""
+    raw = np.clip(np.asarray(rul_share, np.float64) * RUL_CAP_H, 0, RUL_CAP_H)
+    values = [np.interp(raw[:, c], table["raw_h"], table[column][c]) for c in range(N_COMPONENTS)]
+    return np.stack(values, 1).astype(np.float32)
 
 
 def apply_intervals(rul: np.ndarray, iv: dict) -> tuple[np.ndarray, np.ndarray]:

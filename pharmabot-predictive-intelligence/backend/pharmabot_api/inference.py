@@ -18,7 +18,12 @@ from itertools import groupby
 import numpy as np
 import onnxruntime as ort
 import psycopg
-from pharmabot_features.outputs import Prognosis, interpret, relative_residual
+from pharmabot_features.outputs import (
+    Prognosis,
+    interpret,
+    relative_residual,
+    remaining_life,
+)
 from pharmabot_features.pipeline import (
     WARMUP,
     Normaliser,
@@ -76,6 +81,10 @@ class Model:
 
     def predict(self, x: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         return tuple(self.session.run(None, {"window": x}))
+
+    def life(self, x: np.ndarray) -> np.ndarray:
+        """Remaining life in hours as the interface shows it, so explanations add up to it."""
+        return remaining_life(self.predict(x)[0], self.meta)
 
 
 @dataclass
@@ -294,7 +303,7 @@ class Inference:
                 continue
             self.explained[robot, comp] = time.monotonic()
             healthy = np.array(model.meta["reference"]["healthy"], np.float32)
-            e = shapley(lambda x: model.predict(x)[0], out.window[k], healthy, comp)
+            e = shapley(model.life, out.window[k], healthy, comp)
             conn.execute(
                 "INSERT INTO explanations (robot_id, component, time, healthy_h, rul_h, parts, "
                 "model_id) VALUES (%s, %s, %s, %s, %s, %s, %s) ON CONFLICT (robot_id, component) "

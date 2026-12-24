@@ -7,19 +7,35 @@ never run code.
 from __future__ import annotations
 
 import json
+from dataclasses import asdict
+from hashlib import sha256
 from pathlib import Path
 
+from . import dataset as ds
 from .export import to_onnx
 from .reference import with_drift_limits
 from .train import Data
+
+# what turns the numbers of an ONNX file into answers
+SHAPING = ("normaliser", "life_table", "intervals", "calibration", "threshold", "channel_scale")
+
+
+def identity(blob: bytes, meta: dict) -> dict[str, str]:
+    """Two models with the same identity give the same answers."""
+    rest = json.dumps({k: meta[k] for k in SHAPING if k in meta}, sort_keys=True)
+    return {
+        "onnx_sha256": sha256(blob).hexdigest(),
+        "serving_sha256": sha256(rest.encode()).hexdigest(),
+    }
 
 
 def serving_meta(result: dict, data: Data) -> dict:
     """Everything inference needs besides the network itself."""
     return {
         "normaliser": data.norm.to_json(),
-        "intervals": result["intervals"],
+        "life_table": result["life_table"],
         "calibration": result["calibration"],
+        "calibrated_on": [asdict(spec) for spec in ds.CALIBRATION],
         "reference": with_drift_limits(data.reference),
         "dataset": data.dataset["sha256"],
     }

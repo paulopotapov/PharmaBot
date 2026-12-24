@@ -14,9 +14,10 @@ const NAME: Record<string, string> = {
   autoencoder: "Autoencoder", age: "Fixed schedule by age", weibull: "Weibull by age", ridge: "Linear regression",
   random_forest: "Random forest", gbm: "Gradient boosting", isolation_forest: "Isolation forest", pca: "PCA", zscore: "Z-score",
 };
-const name = (n: string) => NAME[n] ?? n;
+// models since PPI-1200 also learn from robots that work more or less than usual
+const name = (n: string): string => n.endsWith("_varied") ? `${name(n.replace("_varied", ""))}, varied robots` : NAME[n] ?? n;
 const STAGE = { champion: "In production", candidate: "Ready to promote", archived: "Not in use", baseline: "Comparison only" };
-const TRAINABLE = ["lstm", "lstm_physics", "gru", "tcn", "transformer", "survival", "autoencoder"];
+const TRAINABLE = ["gbm", "lstm", "lstm_physics", "gru", "tcn", "transformer", "survival", "autoencoder"];
 
 const VIEWS = {
   life: "Remaining life", anomaly: "Anomalies", conditions: "Harder conditions",
@@ -32,7 +33,7 @@ export function Models() {
   const models = usePoll(() => source.models(), 5000, []);
   const evaluation = usePoll(() => source.evaluation(), 3_600_000, []);
   if (!models.data) return <p className="boot">{models.error ?? "Loading models"}</p>;
-  const promote = (m: Model) => m.stage !== "champion" && m.stage !== "baseline" && m.meta.gate?.passed !== false && source.live && (
+  const promote = (m: Model) => m.stage !== "champion" && m.stage !== "baseline" && ((m.meta.gate ?? m.meta.final_evaluation)?.passed || m.promoted_at) && source.live && (
     <button className="quiet" onClick={() => act(async () => { await source.promote(m.id); models.reload(); }, `${name(m.name)} is now in production`)}>Put in production</button>
   );
   const Body = { life: Life, anomaly: Anomaly, conditions: Conditions, why: Why, speed: Speed, training: Training }[view];
@@ -261,7 +262,7 @@ function Speed({ evaluation, models }: Shared) {
           ))}
         </tbody>
       </table></div>
-      <p className="hint">ONNX Runtime without a graphics card. Highlighted rows are in production.</p>
+      <p className="hint">ONNX Runtime without a graphics card. A batch is one call with {evaluation?.speed.batch ?? 256} robots, which is cheaper than asking for each one. Highlighted rows are in production.</p>
     </Panel>
   );
 }
@@ -281,7 +282,7 @@ function Training({ models, promote }: Shared) {
         <Panel title="Train a new model">
           {source.live ? <TrainForm onTrain={(r) => act(async () => { await source.train(r); jobs.reload(); }, "Training job queued")} />
             : <p className="empty">Training runs on the platform itself. This page is a recording.</p>}
-          <p className="hint">A new model is tested against the one in production on the same unseen robots. It is only offered for production if it is at least as good.</p>
+          <p className="hint">Every new model is tested on new robots that no model has seen, together with the one in production. It is only offered for production if it passes every check.</p>
           {spec.mlflow_url && <p><a href={spec.mlflow_url} target="_blank" rel="noreferrer">Open the experiments in MLflow</a></p>}
         </Panel>
         <Panel title="Training jobs">
@@ -293,9 +294,9 @@ function Training({ models, promote }: Shared) {
                 <li key={j.id}>
                   <b>{name(j.config.model)} #{j.model_id ?? `job ${j.id}`}</b>
                   <Status mark={j.status === "failed" ? "critical" : j.status === "succeeded" ? "good" : "repair"}>
-                    {{ queued: "Queued", running: `Epoch ${j.progress.length} of ${j.config.epochs}`, succeeded: "Finished", failed: "Failed" }[j.status]}
+                    {{ queued: "Queued", running: j.config.model === "gbm" ? "Running" : `Epoch ${j.progress.length} of ${j.config.epochs}`, succeeded: "Finished", failed: "Failed" }[j.status]}
                   </Status>
-                  {j.status === "running" && <progress value={j.progress.length / j.config.epochs} max={1} />}
+                  {j.status === "running" && j.config.model !== "gbm" && <progress value={j.progress.length / j.config.epochs} max={1} />}
                   {j.message && <p>{j.message}</p>}
                   <span className="actions">
                     {m && m.curve.length > 0 && <button className="quiet" onClick={() => setCurveOf(m.id)}>Show curve</button>}
@@ -333,9 +334,9 @@ function TrainForm({ onTrain }: { onTrain: (r: { model: string; robots: number; 
   };
   return (
     <form className="train" onSubmit={submit}>
-      <Select label="Model" name="model" value="lstm" options={TRAINABLE.map((m) => ({ value: m, label: name(m) }))} />
+      <Select label="Model" name="model" value="gbm" options={TRAINABLE.map((m) => ({ value: m, label: name(m) }))} />
       <label className="field">Simulated robots<input name="robots" type="number" min={20} max={400} defaultValue={60} required /></label>
-      <label className="field">Epochs<input name="epochs" type="number" min={1} max={40} defaultValue={6} required /></label>
+      <label className="field">Epochs, for networks<input name="epochs" type="number" min={1} max={40} defaultValue={6} required /></label>
       <button type="submit">Start training</button>
     </form>
   );

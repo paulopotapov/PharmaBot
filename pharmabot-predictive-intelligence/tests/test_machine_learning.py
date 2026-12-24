@@ -4,15 +4,17 @@ import numpy as np
 import pytest
 import torch
 from pharmabot_api.inference import Model, anomaly_scores, history_windows
-from pharmabot_features.outputs import apply_intervals, calibrate, interpret
+from pharmabot_features.outputs import calibrate, interpret
 from pharmabot_features.pipeline import WARMUP
 from pharmabot_ml import dataset as ds
-from pharmabot_ml.evaluate import alarm_metrics, fit_calibration, fit_intervals
+from pharmabot_ml.combine import run, tree_inputs, trees_to_onnx
+from pharmabot_ml.evaluate import alarm_metrics, fit_calibration
 from pharmabot_ml.export import to_onnx
 from pharmabot_ml.models import PROGNOSIS_MODELS, Autoencoder
-from pharmabot_ml.train import fit_weibull, physics_loss
+from pharmabot_ml.train import Fleet, fit_weibull, physics_loss, summaries
 from pharmabot_sim.physics import FleetConfig, FleetSimulator
-from pharmabot_sim.spec import FAULTS, N_CHANNELS, RUL_CAP_H, WINDOW
+from pharmabot_sim.spec import FAULTS, N_CHANNELS, N_COMPONENTS, RUL_CAP_H, WINDOW
+from sklearn.ensemble import HistGradientBoostingClassifier, HistGradientBoostingRegressor
 
 
 @pytest.fixture(scope="module")
@@ -56,6 +58,18 @@ def test_the_same_seed_gives_the_same_dataset():
     assert ds.fingerprint(ds.simulate(small)) == ds.fingerprint(ds.simulate(small))
     other = ds.simulate(replace(small, seed=small.seed + 1))
     assert ds.fingerprint(other) != ds.fingerprint(ds.simulate(small))
+
+
+def test_varied_robots_include_old_parts():
+    """A fleet that begins with new parts shows no part older than its recording."""
+    specs = ds.varied(20, 100)
+    assert sum(s.robots for s in specs) == 20
+    assert all(s.hours - s.skip_hours == 100 for s in specs)
+    older = [s for s in specs if s.skip_hours]
+    assert len(older) == len(specs) / 2
+    h = ds.simulate(older[0])
+    assert h.channels.shape[1] == 100
+    assert h.age_h.max() > 1500
 
 
 def test_remaining_life_counts_down_to_the_failure(fleet):
@@ -140,16 +154,6 @@ def exact(rul, fails=None):
     return ds.Labels(rul, (rul <= 168).astype(np.float32) if fails is None else fails, yes, yes)
 
 
-def test_intervals_reach_their_coverage():
-    rng = np.random.default_rng(0)
-    true = rng.uniform(0, 700, (20_000, 8))
-    pred = np.clip(true + rng.normal(0, 60, true.shape), 0, 720)
-    iv = fit_intervals(pred[:10_000], exact(true[:10_000]))
-    low, high = apply_intervals(pred, iv)
-    inside = ((true >= low) & (true <= high))[10_000:]
-    assert inside.mean() == pytest.approx(0.8, abs=0.03)
-
-
 def test_calibration_corrects_an_overconfident_risk():
     rng = np.random.default_rng(1)
     honest = rng.uniform(0.02, 0.98, (40_000, 8))
@@ -191,3 +195,21 @@ def test_export_accepts_any_batch_size(name):
     for n in (1, 7):
         x = np.zeros((n, WINDOW, features), np.float32)
         assert session.run(None, {"window": x})[0].shape[0] == n
+
+
+def test_exported_boosting_answers_like_scikit_learn(fleet, champions):
+    """In version 2 about 1% of the windows took another branch in ONNX, because counters give the
+    same statistics again and again and both libraries round their last digits differently."""
+    robots = Fleet(fleet, champions["prognosis"].normaliser)
+    s = ds.windows(fleet, np.arange(len(fleet.channels)), 12)
+    x, y = tree_inputs(summaries(robots, s)), ds.labels(fleet, s)
+    few = {"max_iter": 40, "random_state": 0}
+    lives = [HistGradientBoostingRegressor(**few).fit(x, y.rul_h[:, c]) for c in range(2)]
+    risks = [HistGradientBoostingClassifier(**few).fit(x, y.fails[:, c]) for c in range(2)]
+    each = N_COMPONENTS // 2
+    windows = ds.gather(robots.x, s)
+    rul, risk = run(trees_to_onnx(lives * each, risks * each, windows[:200]), windows)
+    for c in range(2):
+        gap = np.abs(rul[:, c] * RUL_CAP_H - np.clip(lives[c].predict(x), 0, RUL_CAP_H))
+        assert (gap > 0.01).mean() < 0.001 and gap.mean() < 0.005
+        assert np.abs(risk[:, c] - risks[c].predict_proba(x)[:, 1]).mean() < 1e-4

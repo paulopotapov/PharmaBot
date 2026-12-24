@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import asdict, dataclass, replace
 
 import numpy as np
@@ -23,12 +23,12 @@ from sklearn.linear_model import Ridge
 from torch import nn
 
 from . import dataset as ds
-from .combine import run, trees_to_onnx
+from .calibration import fit_life_table
+from .combine import run, tree_inputs, trees_to_onnx
 from .evaluate import (
     alarm_metrics,
     anomaly_metrics,
     fit_calibration,
-    fit_intervals,
     prognosis_metrics,
     reliability,
 )
@@ -41,7 +41,7 @@ Raw = tuple[np.ndarray, np.ndarray]  # remaining life as a share of the cap, unc
 @dataclass
 class TrainConfig:
     model: str = "lstm"
-    robots: int = 240
+    robots: int = 480
     hours: int = 6000
     stride: int = 8
     epochs: int = 20
@@ -53,22 +53,41 @@ class TrainConfig:
     seed: int = 0
 
 
-class Data:
-    """Everything derived from one simulated fleet. The same config gives the same split."""
+class Fleet:
+    """The history of some robots and what the models read of it."""
 
-    def __init__(self, robots: int, hours: int, stride: int):
-        self.spec = replace(ds.TRAINING, robots=robots, hours=hours)
-        self.h = ds.simulate(self.spec)
-        self.train_r, self.val_r, self.test_r = ds.split_robots(robots)
+    def __init__(self, h: ds.History, norm: ds.Normaliser):
+        self.h, self.x = h, norm.features(ds.cleaned(h), h.age_h)
+
+
+Predictor = Callable[[Fleet, ds.Split], Raw]
+
+
+class Data(Fleet):
+    """Everything derived from the training robots. The same config gives the same split.
+
+    With `varied`, half of the robots work under other conditions or have older parts. They only
+    train: normalisation, the picture of a normal robot and the test robots come from the usual
+    half, which for 480 robots is exactly the fleet of version 2.
+    """
+
+    def __init__(self, robots: int, hours: int, stride: int, varied: bool = True):
+        usual = robots - robots // 2 if varied else robots
+        self.specs = [replace(ds.TRAINING, robots=usual, hours=hours)]
+        self.specs += ds.varied(robots - usual, hours)
+        self.h = ds.together([ds.simulate(s) for s in self.specs])
+        self.train_r, self.val_r, self.test_r = ds.split_robots(usual)
         cleaned = ds.cleaned(self.h)
         self.norm = ds.Normaliser.fit(cleaned.channels[self.train_r])
         self.x = self.norm.features(cleaned, self.h.age_h)
         self.signals = self.norm.signals(cleaned)
-        self.train = ds.windows(self.h, self.train_r, stride)
-        self.val = ds.windows(self.h, self.val_r, stride)
-        self.test = ds.windows(self.h, self.test_r, stride)
-        self.dataset = ds.describe(self.spec, self.h)
+        self.dataset = ds.describe(self.specs, self.h)
         self.reference = self._reference(cleaned.channels)
+        others = np.arange(usual, robots)
+        judge = others % 8 == 0  # these decide with the usual ones when a training stops
+        self.train = ds.windows(self.h, np.concatenate([self.train_r, others[~judge]]), stride)
+        self.val = ds.windows(self.h, np.concatenate([self.val_r, others[judge]]), stride)
+        self.test = ds.windows(self.h, self.test_r, stride)
 
     def _reference(self, channels: np.ndarray) -> dict:
         """What "normal" looks like: drift is measured against the histogram, explanations
@@ -183,21 +202,33 @@ def train_prognosis(cfg: TrainConfig, data: Data, progress: Progress = lambda _:
         "model": model,
         "config": asdict(cfg),
         "curve": curve,
-        **assess(lambda s: predict(model, data.x, s), data),
+        **assess(lambda fleet, s: predict(model, fleet.x, s), data),
         "train_seconds": time.time() - t0,
         "parameters": sum(p.numel() for p in model.parameters()),
     }
 
 
-def assess(predictor: Callable[[ds.Split], Raw], data: Data) -> dict:
-    """Fits intervals and calibration on validation robots, then reports both splits."""
-    val, test = ds.labels(data.h, data.val), ds.labels(data.h, data.test)
-    v_raw, t_raw = predictor(data.val), predictor(data.test)
-    outputs = {
-        "intervals": fit_intervals(np.clip(v_raw[0] * RUL_CAP_H, 0, RUL_CAP_H), val),
-        "calibration": fit_calibration(v_raw[1], val),
+def calibrate(predictor: Predictor, norm: ds.Normaliser) -> dict:
+    """Fits what turns raw answers into lives, ranges and risks. The robots used here have
+    trained no weight and stopped no training, so the errors on them are honest."""
+    parts = []
+    for spec in ds.CALIBRATION:
+        fleet = Fleet(ds.simulate(spec), norm)
+        s = ds.windows(fleet.h, np.arange(spec.robots), ds.CALIBRATION_STRIDE)
+        parts.append((*predictor(fleet, s), ds.labels(fleet.h, s)))
+    share, risk = (np.concatenate([p[i] for p in parts]) for i in (0, 1))
+    y = ds.join([p[2] for p in parts])
+    return {
+        "life_table": fit_life_table(np.clip(share, 0, 1) * RUL_CAP_H, y),
+        "calibration": fit_calibration(risk, y),
     }
-    v, t = interpret(*v_raw, outputs), interpret(*t_raw, outputs)
+
+
+def assess(predictor: Predictor, data: Data) -> dict:
+    """Calibrates on the calibration fleet, then reports validation and test robots."""
+    outputs = calibrate(predictor, data.norm)
+    val, test = ds.labels(data.h, data.val), ds.labels(data.h, data.test)
+    v, t = (interpret(*predictor(data, s), outputs) for s in (data.val, data.test))
     report = prognosis_metrics(t, test)
     near = np.argwhere(test.known & (test.rul_h < RUL_CAP_H))
     pick = np.random.default_rng(0).permutation(near)[:400]
@@ -209,27 +240,35 @@ def assess(predictor: Callable[[ds.Split], Raw], data: Data) -> dict:
     return {**outputs, "val": prognosis_metrics(v, val), "test": report}
 
 
+def run_windows(blob: bytes, fleet: Fleet, s: ds.Split) -> Raw:
+    """An ONNX file on the windows of a fleet."""
+    parts = [run(blob, ds.gather(fleet.x, b)) for b in batches(s)]
+    return np.concatenate([p[0] for p in parts]), np.concatenate([p[1] for p in parts])
+
+
 def score_graph(blob: bytes, data: Data) -> dict:
     """Metrics of a finished ONNX graph, computed exactly as it will be served."""
-    return assess(lambda s: run(blob, ds.gather(data.x, s)), data)
+    return assess(lambda fleet, s: run_windows(blob, fleet, s), data)
 
 
 def score_history(blob: bytes, meta: dict, h: ds.History, stride: int = 24) -> dict:
     """A served model on another fleet, for robustness checks."""
-    x = ds.Normaliser.from_json(meta["normaliser"]).features(ds.cleaned(h), h.age_h)
-    s = ds.windows(h, np.arange(len(x)), stride)
-    p: Prognosis = interpret(*run(blob, ds.gather(x, s)), meta)
+    fleet = Fleet(h, ds.Normaliser.from_json(meta["normaliser"]))
+    s = ds.windows(h, np.arange(len(fleet.x)), stride)
+    p: Prognosis = interpret(*run_windows(blob, fleet, s), meta)
     y = ds.labels(h, s)
     return prognosis_metrics(p, y) | {"alarms": alarm_metrics(p.risk, y, s.robot, s.hour)}
 
 
 # --- classical models -------------------------------------------------------------------------
-def summaries(data: Data, split: ds.Split) -> np.ndarray:
-    parts = [
-        ds.summary(ds.gather(data.x, ds.Split(split.robot[i : i + 8192], split.hour[i : i + 8192])))
-        for i in range(0, len(split.hour), 8192)
-    ]
-    return np.concatenate(parts)
+def batches(s: ds.Split, size: int = 8192) -> Iterator[ds.Split]:
+    """A few windows at a time, to save memory."""
+    for i in range(0, len(s.hour), size):
+        yield ds.Split(s.robot[i : i + size], s.hour[i : i + size])
+
+
+def summaries(fleet: Fleet, split: ds.Split) -> np.ndarray:
+    return np.concatenate([ds.summary(ds.gather(fleet.x, b)) for b in batches(split)])
 
 
 def _score_from(rul: np.ndarray) -> Raw:
@@ -252,8 +291,8 @@ def baseline_age(data: Data) -> dict:
         last = np.maximum.accumulate(np.where(np.isnan(seen), 0, bins))
         table[c] = seen[last][np.minimum(np.arange(400), len(bins) - 1)]
 
-    def one(s: ds.Split) -> Raw:
-        b = np.minimum(data.h.age_h[s.robot, s.hour] // width, 399).astype(int)
+    def one(fleet: Fleet, s: ds.Split) -> Raw:
+        b = np.minimum(fleet.h.age_h[s.robot, s.hour] // width, 399).astype(int)
         return _score_from(table[np.arange(N_COMPONENTS), b])
 
     return assess(one, data)
@@ -284,11 +323,12 @@ def baseline_weibull(data: Data) -> dict:
     fits = [fit_weibull(*component_lives(data.h, data.train_r, c)) for c in range(N_COMPONENTS)]
     k, lam = np.array(fits).T
 
-    def one(s: ds.Split) -> Raw:
+    def one(fleet: Fleet, s: ds.Split) -> Raw:
         # median remaining life of a part that has already reached this age
-        base = (data.h.age_h[s.robot, s.hour] / lam) ** k
-        rul = lam * (base + np.log(2)) ** (1 / k) - data.h.age_h[s.robot, s.hour]
-        soon = ((data.h.age_h[s.robot, s.hour] + 168) / lam) ** k
+        age = fleet.h.age_h[s.robot, s.hour]
+        base = (age / lam) ** k
+        rul = lam * (base + np.log(2)) ** (1 / k) - age
+        soon = ((age + 168) / lam) ** k
         return np.clip(rul / RUL_CAP_H, 0, 1), 1 - np.exp(base - soon)
 
     params = {
@@ -304,8 +344,8 @@ def baseline_ridge(data: Data) -> dict:
         Ridge(1.0).fit(x[y.known[:, c]], y.rul_h[y.known[:, c], c]) for c in range(N_COMPONENTS)
     ]
 
-    def one(s: ds.Split) -> Raw:
-        z = summaries(data, s)
+    def one(fleet: Fleet, s: ds.Split) -> Raw:
+        z = summaries(fleet, s)
         return _score_from(np.column_stack([m.predict(z) for m in fits]))
 
     return assess(one, data)
@@ -320,8 +360,8 @@ def baseline_forest(data: Data) -> dict:
         m = RandomForestRegressor(60, min_samples_leaf=8, max_features=0.33, random_state=0)
         fits.append(m.fit(x[k], y.rul_h[::3, c][k]))
 
-    def one(s: ds.Split) -> Raw:
-        z = summaries(data, s)
+    def one(fleet: Fleet, s: ds.Split) -> Raw:
+        z = summaries(fleet, s)
         return _score_from(np.column_stack([m.predict(z) for m in fits]))
 
     return assess(one, data)
@@ -330,7 +370,7 @@ def baseline_forest(data: Data) -> dict:
 def train_gbm(data: Data) -> dict:
     """Gradient boosting on window statistics, exported so that it can be deployed too."""
     t0 = time.time()
-    x, y = summaries(data, data.train), ds.labels(data.h, data.train)
+    x, y = tree_inputs(summaries(data, data.train)), ds.labels(data.h, data.train)
     weight = 1 + 1.5 * np.exp(-y.rul_h / 120)
     kw = {"max_iter": 200, "learning_rate": 0.08, "random_state": 0}
     reg, clf = [], []

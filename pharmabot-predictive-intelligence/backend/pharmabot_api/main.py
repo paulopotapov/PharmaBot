@@ -614,8 +614,8 @@ async def make_champion(find: str, args: tuple) -> dict:
         row = await (await conn.execute(find, args)).fetchone()
         if not row:
             raise HTTPException(404, "No deployable model to switch to")
-        if row["passed"] == "false":
-            raise HTTPException(409, "This model did worse than the champion and stays out")
+        if not (row["passed"] or row["promoted_at"]):
+            raise HTTPException(409, "This model has not passed the acceptance checks")
         await conn.execute(
             "UPDATE model_versions SET stage = 'archived' WHERE task = %s AND stage = 'champion'",
             (row["task"],),
@@ -627,7 +627,14 @@ async def make_champion(find: str, args: tuple) -> dict:
     return row
 
 
-DEPLOYABLE = "SELECT id, task, name, meta->'gate'->>'passed' AS passed FROM model_versions "
+# Ready for production: passed every acceptance check, or has served before. Models trained here
+# carry the verdict of the gate, shipped ones that of their final evaluation. A verdict without a
+# list of checks comes from the weaker gate of release 2.0 and does not count.
+VERDICT = "coalesce(meta->'gate', meta->'final_evaluation')"
+DEPLOYABLE = (
+    f"SELECT id, task, name, promoted_at, ({VERDICT}->>'passed') = 'true' "
+    f"AND {VERDICT}->'checks' IS NOT NULL AS passed FROM model_versions "
+)
 
 
 @app.post("/api/models/{model_id}/promote")
@@ -651,7 +658,9 @@ async def rollback(task: Literal["prognosis", "anomaly"], _: Operator) -> dict:
 
 
 class TrainingRequest(BaseModel):
-    model: Literal["lstm", "lstm_physics", "gru", "tcn", "transformer", "survival", "autoencoder"]
+    model: Literal[
+        "gbm", "lstm", "lstm_physics", "gru", "tcn", "transformer", "survival", "autoencoder"
+    ]
     robots: int = Field(60, ge=20, le=400)
     epochs: int = Field(6, ge=1, le=40)
     learning_rate: float = Field(2e-3, ge=1e-5, le=1e-1)

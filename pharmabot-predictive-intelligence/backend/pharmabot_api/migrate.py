@@ -256,10 +256,18 @@ def migrate(conn: psycopg.Connection, models_dir: Path) -> None:
 
 
 def seed_models(conn: psycopg.Connection, models_dir: Path) -> None:
-    if conn.execute("SELECT 1 FROM model_versions LIMIT 1").fetchone():
-        return
+    """A new database gets every shipped model. One that already has models keeps its champion:
+    models that came with a newer release are added, and a person decides about the new champion."""
     registry = json.loads((models_dir / "registry.json").read_text())
-    for m in registry["models"]:
+    rows = conn.execute(
+        "SELECT name, task, stage, meta->'gate' IS NULL AS shipped FROM model_versions"
+    ).fetchall()
+    known = {name for name, _, _, shipped in rows if shipped}
+    serving = {task for _, task, stage, _ in rows if stage == "champion"}
+    missing = [m for m in registry["models"] if m["name"] not in known]
+    for m in missing:
+        if m["stage"] == "champion" and m["task"] in serving:
+            m["stage"] = "candidate"
         onnx = (models_dir / m["file"]).read_bytes() if m.get("file") else None
         conn.execute(
             "INSERT INTO model_versions (task, name, stage, onnx, meta, metrics, curve, "
@@ -275,7 +283,7 @@ def seed_models(conn: psycopg.Connection, models_dir: Path) -> None:
                 m["stage"] == "champion",
             ),
         )
-    log.info("seeded %d model versions", len(registry["models"]))
+    log.info("added %d shipped models", len(missing))
 
 
 def ready(conn: psycopg.Connection) -> bool:
