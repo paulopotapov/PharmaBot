@@ -7,6 +7,7 @@ import importlib.metadata
 import json
 import os
 import platform
+import re
 import subprocess
 import sys
 from datetime import UTC, datetime
@@ -33,7 +34,11 @@ PACKAGES = (
 
 def git(*args: str) -> str:
     return subprocess.run(  # noqa: S603
-        ["git", *args], cwd=ROOT, capture_output=True, text=True, check=True
+        ["git", *args],  # noqa: S607
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
     ).stdout.strip()
 
 
@@ -65,36 +70,53 @@ def environment() -> dict:
     }
 
 
+PAIR = re.compile(r"\[\s+([^][{}]{1,60}?)\s+\]")
+
+
 def save(name: str, data: dict) -> Path:
     file = RESULTS / f"{name}.json"
     file.parent.mkdir(parents=True, exist_ok=True)
-    file.write_text(json.dumps(data, indent=1) + "\n")
+    # an interval stays on one line
+    text = PAIR.sub(lambda m: f"[{' '.join(m[1].split())}]", json.dumps(data, indent=1))
+    file.write_text(text + "\n")
     print(f"wrote {file.relative_to(ROOT)}")
     return file
 
 
+ROUNDED = ("scatter", "reliability")  # drawn points, already rounded when they were stored
+
+
 def leaves(value: object, prefix: str = "") -> dict[str, float]:
-    """Every number of a nested structure under a dotted name; lists are skipped."""
-    if isinstance(value, dict):
+    """Every number of a nested structure under a dotted name."""
+    if isinstance(value, dict | list):
+        pairs = value.items() if isinstance(value, dict) else enumerate(value)
         out: dict[str, float] = {}
-        for k, v in value.items():
-            out |= leaves(v, f"{prefix}.{k}" if prefix else str(k))
+        for k, v in pairs:
+            if k not in ROUNDED:
+                out |= leaves(v, f"{prefix}.{k}" if prefix else str(k))
         return out
     if isinstance(value, bool) or not isinstance(value, int | float | np.floating | np.integer):
         return {}
     return {prefix: float(value)}
 
 
+def in_hours(name: str) -> bool:
+    return any(part.endswith("_h") or part in ("low", "high") for part in name.split("."))
+
+
 def compare(published: object, measured: object) -> dict:
-    """Largest difference between two sets of numbers, and which number it is."""
+    """Largest difference between two sets of numbers, apart for hours and for everything else,
+    and which number it is."""
     a, b = leaves(published), leaves(measured)
     shared = sorted(a.keys() & b.keys())
     gaps = {k: abs(a[k] - b[k]) for k in shared}
-    worst = max(gaps, key=gaps.get) if gaps else None
-    return {
+    out: dict = {
         "numbers_compared": len(shared),
         "missing": sorted(a.keys() - b.keys()),
-        "largest_difference": gaps[worst] if worst else None,
-        "at": worst,
         "identical": bool(gaps) and max(gaps.values()) == 0,
     }
+    for unit, wanted in (("hours", True), ("shares", False)):
+        part = {k: v for k, v in gaps.items() if in_hours(k) == wanted}
+        worst = max(part, key=part.get) if part else None
+        out[unit] = {"largest_difference": part[worst] if worst else 0.0, "at": worst}
+    return out

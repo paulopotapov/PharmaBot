@@ -2,7 +2,7 @@
 
     role         seeds                       used to
     training     1234, the version 2 fleet   fit weights; its validation robots stop training early
-    calibration  3001 to 3006                fit corrections of the point forecast and ranges
+    calibration  3001 to 3006 and 3010 on    fit corrections of the point forecast and ranges
     development  3101 to 3105                compare methods and choose the champion
     final        hash of the frozen protocol judge once, after every choice is made
 
@@ -12,6 +12,7 @@ so they are no longer independent. They are scored only after the freeze, for co
 
 from __future__ import annotations
 
+import hashlib
 import json
 import sys
 from dataclasses import replace
@@ -36,16 +37,17 @@ def fleet(name: str, robots: int, hours: int, seed: int, skip: int = 0, **config
     return ds.DatasetSpec(name, robots, hours, seed, skip, FleetConfig(**config))
 
 
-# milder than the conditions the models are judged on, so those stay a real extrapolation
-CALIBRATION = {
+# the product is calibrated on these
+CALIBRATION = {f"cal_{f.seed}": replace(f, name=f"cal_{f.seed}") for f in ds.CALIBRATION}
+# these leave it a little, to find out whether that prepares the ranges for stronger changes
+CHANGED = {
     f.name: f
     for f in (
-        fleet("cal_nominal", 240, 6000, 3001),
-        fleet("cal_light_use", 60, 6000, 3002, workload_scale=0.85),
-        fleet("cal_busy", 60, 6000, 3003, workload_scale=1.15),
-        fleet("cal_warm", 60, 6000, 3004, site_temp_c=26),
-        fleet("cal_later", 60, 9000, 3005, skip=4000),
-        fleet("cal_sensors", 60, 6000, 3006, sensor_fault_rate_per_h=1 / 1000, missing_rate=0.01),
+        fleet("cal_light_use", 96, 5000, 3002, workload_scale=0.85),
+        fleet("cal_busy", 96, 5000, 3003, workload_scale=1.15),
+        fleet("cal_warm", 96, 5000, 3004, site_temp_c=26),
+        fleet("cal_later", 96, 7000, 3005, skip=4000),
+        fleet("cal_sensors", 96, 5000, 3006, sensor_fault_rate_per_h=1 / 1000, missing_rate=0.01),
     )
 }
 
@@ -65,13 +67,21 @@ def conditions(prefix: str, robots: int, shifted: int, seeds: list[int]) -> dict
     }
 
 
-DEVELOPMENT = conditions("dev", 160, 80, [3101, 3102, 3103, 3104, 3105])
+DEVELOPMENT = conditions("dev", 400, 150, [3101, 3102, 3103, 3104, 3105])
+ALL = CALIBRATION | CHANGED | DEVELOPMENT
 VERSION_2 = {f"v2_{k}": replace(s, name=f"v2_{k}") for k, (_, s) in ds.SHIFTED.items()}
 
 
 def registry() -> dict[str, dict]:
     models = json.loads((ARTIFACTS / "registry.json").read_text())["models"]
     return {m["name"]: m for m in models if m["task"] == "prognosis"}
+
+
+def model_file(name: str) -> Path:
+    """`gru` is the shipped file of version 2, `gru_varied` the one trained on varied robots."""
+    if name.endswith("_varied"):
+        return ROOT / f"machine-learning/build/prognosis-{name.removesuffix('_varied')}.onnx"
+    return ARTIFACTS / f"{name}.onnx"
 
 
 class Fleet:
@@ -97,6 +107,7 @@ class Fleet:
         self.sha256 = str(z["sha256"])
 
     def _features(self, h: ds.History) -> None:
+        # every model has the same normaliser, that of the usual training robots
         norm = Normaliser.from_json(registry()["hybrid"]["meta"]["normaliser"])
         self._x = norm.features(ds.cleaned(h), h.age_h)
 
@@ -118,9 +129,11 @@ class Fleet:
         return np.load(file)
 
     def raw(self, name: str) -> tuple[np.ndarray, np.ndarray]:
-        """Remaining life as a share of the cap, clipped as when averaged, and raw risk."""
-        blob = ARTIFACTS / f"{name}.onnx"
-        both = self.keep(name, lambda w: np.stack(run(blob.read_bytes(), w), -1))
+        """Remaining life as a share of the cap, clipped as when averaged, and raw risk. Kept under
+        the hash of the file, so that a model trained again never meets old answers."""
+        blob = model_file(name).read_bytes()
+        tag = hashlib.sha256(blob).hexdigest()[:8]
+        both = self.keep(f"{name}-{tag}", lambda w: np.stack(run(blob, w), -1))
         return np.clip(both[..., 0], 0, 1), both[..., 1]
 
     def mean(self, names: tuple[str, ...]) -> tuple[np.ndarray, np.ndarray]:
@@ -131,7 +144,7 @@ class Fleet:
 
 if __name__ == "__main__":
     # simulates and scores every development fleet, so that the studies only read files
-    for spec in [*CALIBRATION.values(), *DEVELOPMENT.values()]:
+    for spec in (ALL[name] for name in sys.argv[1:] or ALL):
         one = Fleet(spec)
         for member in MEMBERS:
             one.raw(member)
