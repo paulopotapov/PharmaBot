@@ -272,7 +272,7 @@ function Impact() {
           <Figure label="Expected failures" value={out.failures.toFixed(1)} />
           <Figure label="Hours stopped" value={Math.round(out.hours)} />
           <Figure label="Cost of downtime" value={euros(out.cost)} />
-          {avoided > 0 && <Figure label="Acting on predictions" value={euros(out.costAfter)} mark="good" note={`${percent(avoided)} fewer failures, planned stops of 8 h instead`} />}
+          {avoided > 0 && <Figure label="Acting on predictions" value={euros(out.costAfter)} mark="good" note={`${avoided > 0.99 ? "Over 99%" : percent(avoided)} fewer failures, planned stops of 8 h instead`} />}
         </div>
         <p className="hint">The chance starts at the fleet's current average. {avoided > 0 && "The share of avoided failures comes from the simulated year below. "}Parts and labour are not included here.</p>
       </Panel>

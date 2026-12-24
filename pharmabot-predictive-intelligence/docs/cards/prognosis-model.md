@@ -115,6 +115,7 @@ Heavier use hurts most: error grows, and the 80% range becomes too narrow. On ol
 ## Known weaknesses
 
 - **It is optimistic close to a failure.** See the bias column. Plan with the lower end of the range or with the risk, not with the middle value.
+- **Battery ranges are too narrow.** They hold less often than 80%, as the table by component shows. Averages over all components hide it.
 - **It knows the simulator.** Training and test robots share the same equations. Expect larger errors on real robots.
 - **It needs correct part ages.** A replacement that nobody records misleads it.
 - **Averaging helps, a single network does not.** Compared one to one, gradient boosting is as good as the networks.

@@ -78,7 +78,7 @@ function Life({ models, reload, promote }: Shared) {
             {age && <Figure label="Same error, schedule by age" value={`${Math.round(age.metrics.test.mae_last30d_h)} h`} note="What a service calendar would do" />}
             {t.alarms && <Figure label="Failures warned a day ahead" value={percent(t.alarms.warned_a_day_ahead, 1)} note={`${Math.round(t.alarms.median_lead_h)} h ahead at the median, ${t.alarms.failures} test failures`} />}
             {t.alarms && <Figure label="False alarms" value={t.alarms.false_alarms_per_robot_month.toFixed(2)} note="Per robot and month" />}
-            <Figure label="80% range holds" value={percent(t.interval_coverage)} note={`${percent(t.interval_coverage_last30d)} in the last 30 days of life`} />
+            <Figure label="80% range holds" value={percent(t.interval_coverage_last30d)} note={`In the last 30 days of life. ${percent(t.interval_coverage)} over all parts`} />
           </div>
         </Panel>
       )}
@@ -104,7 +104,7 @@ function Life({ models, reload, promote }: Shared) {
                   <td className="num">{r.rmse_last30d_h?.toFixed(0) ?? "–"}{r.rmse_last30d_h && " h"}</td>
                   <td className="num">{r.risk_pr_auc?.toFixed(3) ?? "–"}</td>
                   <td className="num">{r.brier?.toFixed(3) ?? "–"}</td>
-                  <td className="num">{percent(r.interval_coverage || null)}</td>
+                  <td className="num">{percent(r.interval_coverage_last30d || null)}</td>
                   <td className="num">{m.meta.parameters ? compact(m.meta.parameters) : "–"}</td>
                   <td className="nowrap">{STAGE[m.stage]}</td>
                   <td>{promote(m)}</td>

@@ -37,4 +37,4 @@ Run on 2026-12-24 on Linux with 4 CPU cores, before release 2.0.0. GitHub Action
 | Trainer inside Kubernetes | Its image did not fit on the test machine next to the cluster. It uses the same image as in Compose. |
 | Network policies | The test cluster's kernel cannot enforce them ([security](../security.md)) |
 | A physical robot | There was none. The ROS 2 and VDA 5050 adapters were only tested on example messages. |
-| Several days of continuous running | The longest run was about 15 minutes |
+| Several days of continuous running | The longest run was well under an hour |

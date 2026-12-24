@@ -8,7 +8,7 @@ function singleFile(): Plugin {
   return {
     name: "single-file",
     enforce: "post",
-    generateBundle(_, bundle) {
+    generateBundle: { order: "post", handler(_, bundle) {
       const page = bundle["index.html"];
       if (page?.type !== "asset") throw new Error("index.html is missing");
       let html = String(page.source);
@@ -29,7 +29,7 @@ function singleFile(): Plugin {
       }
       page.source = html.replace("</body>", () =>
         `<script type="application/gzip" id="recording">${recording}</script></body>`);
-    },
+    } },
   };
 }
 

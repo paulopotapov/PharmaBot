@@ -40,8 +40,9 @@ async function loadRecording(url: string): Promise<Recording> {
 
 export async function demoSource(url: string): Promise<DataSource> {
   const rec = await loadRecording(url);
-  // start while the load test has the most replicas running, with history behind it
-  const busiest = rec.infrastructure.reduce((a, b) => b.data.replicas.length > a.data.replicas.length ? b : a);
+  // start while the load test is at its busiest, with history behind it
+  const work = (f: { data: Infrastructure }) => f.data.replicas.reduce((sum, r) => sum + r.rate, 0);
+  const busiest = rec.infrastructure.reduce((a, b) => work(b) > work(a) ? b : a);
   const first = Math.round((busiest.at - rec.start) / 1000 / rec.step);
   const opened = Date.now();
   const position = () => {

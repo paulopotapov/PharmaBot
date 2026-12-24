@@ -65,7 +65,7 @@ export function Telemetry() {
       </>}
       {view === "analysis" && <Analysis data={data} x={x} />}
       {view === "quality" && <QualityView />}
-      <p className="hint">One sample summarises one operating hour. The simulator produces one every {spec.step_seconds} seconds.</p>
+      <p className="hint">One sample summarises one operating hour. The simulator produces one every {spec.step_seconds === 1 ? "second" : `${spec.step_seconds} seconds`}.</p>
     </div>
   );
 }

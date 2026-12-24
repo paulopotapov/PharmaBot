@@ -35,7 +35,7 @@ export function Overview() {
       <div className="page">
         <section className="kpis" aria-label="Fleet at a glance">
           <Figure label="Working now" value={`${working} of ${total}`} note={working < total ? `${total - working} in repair` : "None in repair"} mark={working < total ? "repair" : "good"} />
-          <Figure label="Healthy" value={healthy} note={`${soon} service soon, ${due} service now`} mark={due ? "critical" : soon ? "warning" : "good"} />
+          <Figure label="Healthy" value={healthy} note={`${soon} service soon, ${due} service now`} mark="good" />
           <Figure label="Expected failures, 7 days" value={expected.toFixed(1)} note="Sum of all part risks, if nothing is replaced" />
           <Figure label="Open work orders" value={waiting.length} note={`${waiting.filter((o) => o.priority === 1).length} urgent`} />
           <Figure label="Readings received" value={missing === null ? "–" : percent(1 - missing, 1)} note="Last 30 minutes, all sensors" />
