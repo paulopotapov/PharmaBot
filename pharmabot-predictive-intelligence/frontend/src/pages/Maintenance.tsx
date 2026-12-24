@@ -12,8 +12,8 @@ export function Maintenance() {
   const [view, setView] = useState<View>("forecast");
   const Body = { forecast: Forecast, orders: Orders, plan: Planning, impact: Impact }[view];
   return (
-    <div className="page">
-      <div className="toolbar"><h1>Maintenance</h1><Tabs label="Maintenance views" tabs={VIEWS} value={view} onChange={setView} /></div>
+    <div className="page analysis-page">
+      <div className="toolbar"><h1>Predictive maintenance</h1><Tabs label="Maintenance views" tabs={VIEWS} value={view} onChange={setView} /></div>
       <Body />
     </div>
   );

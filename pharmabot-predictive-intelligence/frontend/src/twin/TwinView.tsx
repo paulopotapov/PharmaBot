@@ -18,10 +18,10 @@ for (const [part, s] of Object.entries(componentMap.structure))
 
 interface Props {
   robot: Robot; components: Component[]; selected: string | null; onSelect: (key: string | null) => void;
-  seeThrough: boolean; explode: number; /** Wheels and fan follow the telemetry. */ motion: boolean; fanRpm: number;
+  seeThrough: boolean; explode: number; /** Wheels and fan follow the telemetry. */ motion: boolean; fanRpm: number; presentation?: boolean; resetKey?: number;
 }
 
-export function TwinView({ robot, components, selected, onSelect, seeThrough, explode, motion, fanRpm }: Props) {
+export function TwinView({ robot, components, selected, onSelect, seeThrough, explode, motion, fanRpm, presentation = false, resetKey = 0 }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const labels = useRef<HTMLDivElement>(null);
   const lines = useRef<SVGSVGElement>(null);
@@ -39,7 +39,7 @@ export function TwinView({ robot, components, selected, onSelect, seeThrough, ex
     if (!supported) return;
     const stage = new Stage(host.current!);
     const { scene, camera, renderer } = stage;
-    scene.background = new THREE.Color("#e9ecea");
+    scene.background = new THREE.Color("#f2f2f0");
     const floor = new THREE.Mesh(
       new THREE.CircleGeometry(6, 64),
       new THREE.ShadowMaterial({ opacity: 0.22 }),
@@ -48,7 +48,7 @@ export function TwinView({ robot, components, selected, onSelect, seeThrough, ex
     floor.receiveShadow = true;
     const ring = new THREE.Mesh(
       new THREE.RingGeometry(0.62, 0.632, 96),
-      new THREE.MeshBasicMaterial({ color: "#9fb0b8" }),
+      new THREE.MeshBasicMaterial({ color: "#a7a7a4" }),
     );
     ring.rotation.x = -Math.PI / 2;
     ring.position.y = 0.001;
@@ -57,7 +57,7 @@ export function TwinView({ robot, components, selected, onSelect, seeThrough, ex
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
-    controls.enablePan = false;
+    controls.enablePan = true;
     controls.minDistance = 1.2;
     controls.maxDistance = 7;
     controls.maxPolarAngle = 1.62;
@@ -66,8 +66,9 @@ export function TwinView({ robot, components, selected, onSelect, seeThrough, ex
     stage.onResize = () => {
       if (framed) return;
       framed = true;
-      const d = Math.max(3.5, 2.3 / camera.aspect + 1.6);
-      camera.position.set(-0.62 * d, 0.62 + 0.24 * d, 0.75 * d);
+      const d = Math.max(presentation ? 2.65 : 3.5, 2.3 / camera.aspect + 1.6);
+      camera.position.set(-0.55 * d, 0.62 + 0.20 * d, 0.83 * d);
+      controls.update();
     };
     controls.addEventListener("change", () => stage.invalidate());
 
@@ -88,8 +89,8 @@ export function TwinView({ robot, components, selected, onSelect, seeThrough, ex
         if (!key) continue;
         const mood = moodOf(r.components[key]?.level);
         const strong = key === sel;
-        material.emissive.set(LEVEL_COLOR[mood]);
-        material.emissiveIntensity = strong ? 0.6 : mood === "critical" ? 0.55 : mood === "warning" ? 0.4 : 0.12;
+        material.emissive.set(presentation ? "#000000" : LEVEL_COLOR[mood]);
+        material.emissiveIntensity = presentation ? 0 : strong ? 0.6 : mood === "critical" ? 0.55 : mood === "warning" ? 0.4 : 0.12;
       }
       stage.invalidate();
     };
@@ -115,7 +116,7 @@ export function TwinView({ robot, components, selected, onSelect, seeThrough, ex
     const anchor = new THREE.Vector3();
     const layoutLabels = () => {
       const box = labels.current;
-      if (!box || !model) return;
+      if (!box || !model || presentation) return;
       const w = host.current!.clientWidth;
       const h = host.current!.clientHeight;
       const items = [...box.children].map((el) => {
@@ -205,7 +206,7 @@ export function TwinView({ robot, components, selected, onSelect, seeThrough, ex
       setReady(false);
     };
     // the scene is rebuilt per robot; everything else flows in through refs
-  }, [robot.id, supported]);
+  }, [robot.id, supported, presentation, resetKey]);
 
   useEffect(() => live.current?.paint(), [robot, selected, ready, motion]);
 
@@ -214,7 +215,7 @@ export function TwinView({ robot, components, selected, onSelect, seeThrough, ex
       {!supported && <p className="empty">This browser cannot draw 3D (WebGL 2 is off). The component list shows the same data.</p>}
       <svg className="leaders" ref={lines} aria-hidden="true" />
       <div className="callouts" ref={labels}>
-        {supported && components.map((c) => {
+        {supported && !presentation && components.map((c) => {
           const s = robot.components[c.key];
           return (
             <button key={c.key} data-key={c.key} aria-pressed={selected === c.key} hidden={!ready}

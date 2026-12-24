@@ -1,5 +1,5 @@
 import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import logo from "./assets/medrobots-logo.png?inline";
+import logo from "./assets/medrobots-portfolio.png?inline";
 import { type App as AppState, AppContext } from "./context";
 import { ApiError } from "./data/http";
 import type { DataSource, Fleet, Spec } from "./data/types";
@@ -87,7 +87,7 @@ export function App({ source }: { source: DataSource }) {
     <div className="shell">
       <nav aria-label="Main">
         <div className="brand">
-          <div><img src={logo} alt="MedRobots" width="384" height="88" /></div>
+          <div><img src={logo} alt="MedRobots" width="303" height="47" /></div>
           <span>PharmaBot<small>Predictive Intelligence</small></span>
         </div>
         {PAGES.map((p) => (

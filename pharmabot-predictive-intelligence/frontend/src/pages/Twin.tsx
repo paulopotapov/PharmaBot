@@ -10,8 +10,9 @@ const DAYS = 14;
 
 export function Twin() {
   const { fleet, spec, source, robot: id, component, open, act } = useApp();
-  const [seeThrough, setSeeThrough] = useState(true);
+  const [seeThrough, setSeeThrough] = useState(false);
   const [explode, setExplode] = useState(0);
+  const [resetKey, setResetKey] = useState(0);
   const [motion, setMotion] = useState(() => !matchMedia("(prefers-reduced-motion: reduce)").matches);
   /** Operating hour shown, or null for now. */
   const [past, setPast] = useState<number | null>(null);
@@ -51,7 +52,7 @@ export function Twin() {
           {at && <span className="then">{Math.round(now.hour - at.hour)} operating hours ago</span>}
         </div>
         <TwinView robot={robot} components={spec.components} selected={component} onSelect={select}
-          seeThrough={seeThrough} explode={explode} motion={motion && !at} fanRpm={now.in_service ? fan : 0} />
+          seeThrough={seeThrough} explode={explode} motion={motion && !at} fanRpm={now.in_service ? fan : 0} resetKey={resetKey} />
         <div className="twin-tools">
           <div className="history">
             <label htmlFor="when">History</label>
@@ -67,6 +68,7 @@ export function Twin() {
             <button className="quiet" disabled={past === null} onClick={() => setPast(null)}>Now</button>
           </div>
           <div className="views">
+            <button className="quiet" onClick={() => setResetKey((n) => n + 1)}>Reset view</button>
             <label className="check"><input type="checkbox" checked={seeThrough} onChange={(e) => setSeeThrough(e.target.checked)} />See-through shell</label>
             <label className="check"><input type="checkbox" checked={motion} onChange={(e) => setMotion(e.target.checked)} />Moving parts</label>
             <label className="slider">Exploded view

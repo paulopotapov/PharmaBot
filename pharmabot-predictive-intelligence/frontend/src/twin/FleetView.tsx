@@ -6,7 +6,7 @@ import { levelText } from "../ui";
 import { RobotModel, Stage, loadModel, moodOf, webglAvailable } from "./robot";
 import { hospitalCorridor } from "./ward";
 
-const BACK_Z = -1.35;
+const BACK_Z = -1.65;
 
 /** The whole fleet in a hospital corridor. The robots look alike; the badge above shows the state. */
 export function FleetView({ robots, onOpen }: { robots: Robot[]; onOpen: (id: string) => void }) {
@@ -36,15 +36,15 @@ export function FleetView({ robots, onOpen }: { robots: Robot[]; onOpen: (id: st
     });
     stage.onResize = () => {
       // keep the row in frame on narrow screens
-      const { clientWidth: w, clientHeight: h } = host.current!;
+      const { clientWidth: w } = host.current!;
       const wide = w > 760;
-      const width = front * 1.12 + (wide ? 2.5 : 0.75);
+      const width = front * 1.12 + (wide ? 1.0 : 0.75);
       const half = Math.tan(THREE.MathUtils.degToRad(15)) * stage.camera.aspect;
       const d = Math.max(4.6, width / 2 / half);
-      stage.camera.position.set(-0.35 * d, 1.05 + 0.13 * d, 0.93 * d);
-      stage.camera.lookAt(0, 0.66, -0.4);
+      stage.camera.position.set(-0.18 * d, 1.15 + 0.25 * d, 0.98 * d);
+      stage.camera.lookAt(0, 0.65, -0.65);
       // leave room for the headline: upper left, or above on phones
-      stage.camera.setViewOffset(w, h, wide ? -0.15 * w : 0.04 * w, wide ? -0.03 * h : -0.14 * h, w, h);
+      stage.camera.clearViewOffset();
       stagger();
     };
     /** Puts each robot of the back row on the floor where the camera sees a gap in the front row. */
@@ -71,7 +71,7 @@ export function FleetView({ robots, onOpen }: { robots: Robot[]; onOpen: (id: st
       names.forEach((id, i) => {
         const m = new RobotModel(template);
         m.root.position.copy(spots[i]);
-        m.root.rotation.y = -0.42;
+        m.root.rotation.y = -0.25;
         m.root.traverse((o) => {
           if (o instanceof THREE.Mesh && o.name !== "expression") o.castShadow = o.receiveShadow = true;
         });
@@ -95,7 +95,9 @@ export function FleetView({ robots, onOpen }: { robots: Robot[]; onOpen: (id: st
   const click = (e: React.MouseEvent) => {
     const l = live.current;
     if (!l) return;
-    for (const [id, m] of l.models) if (l.stage.pick(e, [m.root]).length) return onOpen(id);
+    const hits = [...l.models].flatMap(([id, m]) => l.stage.pick(e, [m.root]).slice(0, 1).map((hit) => ({ id, distance: hit.distance })));
+    const nearest = hits.sort((a, b) => a.distance - b.distance)[0];
+    if (nearest) onOpen(nearest.id);
   };
   return (
     <div className="fleet-view" ref={host} onClick={click}>
