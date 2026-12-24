@@ -8,13 +8,13 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, body?: unknown): Promise<T> {
+async function request<T>(path: string, body?: unknown, method = "POST"): Promise<T> {
   const headers: Record<string, string> = {};
   const token = sessionStorage.getItem(TOKEN);
   if (body !== undefined) headers["Content-Type"] = "application/json";
-  if (body !== undefined && token) headers.Authorization = `Bearer ${token}`;
+  if (token) headers.Authorization = `Bearer ${token}`;
   const r = await fetch(`/api${path}`, {
-    method: body === undefined ? "GET" : "POST",
+    method: body === undefined ? "GET" : method,
     headers,
     body: body === undefined ? undefined : JSON.stringify(body),
   });
@@ -41,6 +41,16 @@ export const httpSource: DataSource = {
     request(`/robots/${robot}/predictions/${component}?minutes=${minutes}`),
   alerts: () => request("/alerts?limit=100"),
   events: () => request("/events?limit=100"),
+  timeline: (robot, minutes) => request(`/robots/${robot}/timeline?minutes=${minutes}`),
+  explanations: (robot) => request(`/robots/${robot}/explanations`),
+  quality: (minutes) => request(`/quality?minutes=${minutes}`),
+  workOrders: () => request("/work-orders?limit=60"),
+  spareParts: () => request("/spare-parts"),
+  plan: (rules) => request(`/maintenance/plan?${new URLSearchParams(
+    Object.entries(rules).map(([k, v]) => [k, String(v)]))}`),
+  evaluation: () => request("/evaluation"),
+  drift: () => request("/drift"),
+  audit: () => request("/audit?limit=40"),
   models: () => request("/models"),
   training: () => request("/training"),
   infrastructure: () => request("/infrastructure"),
@@ -52,7 +62,12 @@ export const httpSource: DataSource = {
   signedIn: () => sessionStorage.getItem(TOKEN) !== null,
   command: (robot, c) => request(`/robots/${robot}/commands`, c),
   acknowledge: (alert) => request(`/alerts/${alert}/ack`, {}),
+  createOrder: (robot_id, component) => request("/work-orders", { robot_id, component }),
+  moveOrder: (order, step) => request(`/work-orders/${order}/${step}`, {}),
+  setStock: (component, stock, reorder_at) =>
+    request(`/spare-parts/${component}`, { stock, reorder_at }, "PUT"),
   promote: (model) => request(`/models/${model}/promote`, {}),
+  rollback: (task) => request(`/models/${task}/rollback`, {}),
   train: (r) => request("/training", r),
   loadTest: (robots, seconds) => request("/load-test", { robots, seconds }),
 };

@@ -6,7 +6,9 @@
     "motor_right": { "parts": ["motor_right"], "anchor": [-0.15, 0.084, 0], "explode": [-0.42, 0, 0] },
     "casters": { "parts": ["casters"], "anchor": [0.14, 0.04, 0.175], "explode": [0, -0.16, 0] },
     "lidar": { "parts": ["lidar"], "anchor": [0, 0.165, 0.165], "explode": [0, 0, 0.5] },
-    "fan": { "parts": ["fan", "computer"], "anchor": [0, 0.455, 0.162], "explode": [0, 0, 0.62] }
+    "fan": { "parts": ["fan"], "anchor": [0, 0.455, 0.162], "explode": [0, -0.05, 0.62] },
+    "controller": { "parts": ["controller"], "anchor": [0, 0.16, 0.036], "explode": [0, 0.13, 0.3] },
+    "computer": { "parts": ["computer"], "anchor": [0, 0.62, 0.17], "explode": [0, 0.05, 0.5] }
   },
   "structure": {
     "base_shell": { "explode": [0, 0.02, 0] },

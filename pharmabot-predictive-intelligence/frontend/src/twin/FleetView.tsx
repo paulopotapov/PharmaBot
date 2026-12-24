@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import type { Robot } from "../data/types";
 import { worstLevel } from "../lib";
+import { levelText } from "../ui";
 import { RobotModel, Stage, loadModel, moodOf, webglAvailable } from "./robot";
+import { hospitalCorridor } from "./ward";
 
 const BACK_Z = -1.35;
 
-/** The whole fleet on the shop floor. Shelf lights and faces show each robot's state. */
+/** The whole fleet in a hospital corridor. The robots look alike; the badge above shows the state. */
 export function FleetView({ robots, onOpen }: { robots: Robot[]; onOpen: (id: string) => void }) {
   const host = useRef<HTMLDivElement>(null);
   const tags = useRef<HTMLDivElement>(null);
@@ -20,21 +22,9 @@ export function FleetView({ robots, onOpen }: { robots: Robot[]; onOpen: (id: st
     const names = ids.split(",");
     const models = new Map<string, RobotModel>();
     let gone = false;
-    stage.scene.background = new THREE.Color("#dfe6e6");
-    stage.scene.fog = new THREE.Fog("#dfe6e6", 9, 20);
-    const floor = new THREE.Mesh(
-      new THREE.PlaneGeometry(60, 40),
-      new THREE.MeshStandardMaterial({ color: "#2f8a78", roughness: 0.42, metalness: 0.05 }),
-    );
-    floor.rotation.x = -Math.PI / 2;
-    floor.receiveShadow = true;
-    const line = new THREE.Mesh(
-      new THREE.PlaneGeometry(60, 0.07),
-      new THREE.MeshStandardMaterial({ color: "#e8c547", roughness: 0.6 }),
-    );
-    line.rotation.x = -Math.PI / 2;
-    line.position.set(0, 0.002, 1.05);
-    stage.scene.add(floor, line);
+    stage.scene.background = new THREE.Color("#e9ecea");
+    stage.scene.fog = new THREE.Fog("#e9ecea", 11, 24);
+    stage.scene.add(hospitalCorridor());
     stage.sun(-3, 7, 5, 6);
 
     const front = Math.ceil(names.length / 2);
@@ -79,7 +69,7 @@ export function FleetView({ robots, onOpen }: { robots: Robot[]; onOpen: (id: st
     loadModel().then((template) => {
       if (gone) return;
       names.forEach((id, i) => {
-        const m = new RobotModel(template, id);
+        const m = new RobotModel(template);
         m.root.position.copy(spots[i]);
         m.root.rotation.y = -0.42;
         m.root.traverse((o) => {
@@ -102,14 +92,6 @@ export function FleetView({ robots, onOpen }: { robots: Robot[]; onOpen: (id: st
     };
   }, [ids]);
 
-  useEffect(() => {
-    for (const r of robots) {
-      const changed = live.current?.models.get(r.id)
-        ?.setStatus(moodOf(worstLevel(r), r.in_service), r.battery_soc);
-      if (changed) live.current!.stage.invalidate();
-    }
-  }, [robots, ready]);
-
   const click = (e: React.MouseEvent) => {
     const l = live.current;
     if (!l) return;
@@ -123,7 +105,7 @@ export function FleetView({ robots, onOpen }: { robots: Robot[]; onOpen: (id: st
           return (
             <button key={r.id} className={`tag ${mood}`} hidden={!ready}
               onClick={(e) => { e.stopPropagation(); onOpen(r.id); }}>
-              {r.id}
+              <i className={`dot ${mood}`} />{r.id}<span className="sr"> {levelText(worstLevel(r), r.in_service)}</span>
             </button>
           );
         })}

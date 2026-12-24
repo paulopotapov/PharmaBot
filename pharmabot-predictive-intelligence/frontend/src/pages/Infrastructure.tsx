@@ -2,7 +2,7 @@ import { type FormEvent } from "react";
 import { LineChart, type Series } from "../charts/LineChart";
 import { useApp } from "../context";
 import type { Infrastructure as Data } from "../data/types";
-import { bytes, compact, usePoll } from "../lib";
+import { ago, bytes, compact, usePoll } from "../lib";
 import { Panel, Status } from "../ui";
 
 const SERVICES = [
@@ -117,6 +117,33 @@ export function Infrastructure() {
           <LineChart title="Prediction delay" unit="s" {...lag} {...seconds} domain={[0, null]} />
         </div>
       </Panel>
+      <Audit />
     </div>
+  );
+}
+
+/** Who changed what. The log names no people, so it is only shown to a signed-in operator. */
+function Audit() {
+  const { source } = useApp();
+  const signedIn = source.signedIn();
+  const { data, error } = usePoll(() => (signedIn ? source.audit() : Promise.resolve([])), 5000, [signedIn]);
+  if (!source.live) return null;
+  return (
+    <Panel title="Operator actions">
+      {!signedIn && <p className="empty">Shown after signing in as operator. The first action you take asks for the password.</p>}
+      {error && <p className="error">{error}</p>}
+      {signedIn && data?.length === 0 && <p className="empty">No actions yet.</p>}
+      <div className="scroll"><table className="log">
+        <tbody>
+          {data?.slice(0, 20).map((a) => (
+            <tr key={a.id}>
+              <th scope="row">{a.action[0].toUpperCase() + a.action.slice(1)}</th><td>{a.target ?? "–"}</td>
+              <td>{Object.entries(a.detail).map(([k, v]) => `${k.replaceAll("_", " ")}: ${v}`).join(", ")}</td>
+              <td className="num">{ago(a.time)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table></div>
+    </Panel>
   );
 }

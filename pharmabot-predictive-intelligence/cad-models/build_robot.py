@@ -92,6 +92,10 @@ def wheel(x: float) -> cq.Workplane:
 def motor(sign: int) -> dict[str, cq.Workplane]:
     x = sign * 178
     hub = cq.Workplane("YZ", origin=(x - 17, 0, 84)).circle(55).extrude(34).edges().fillet(4)
+    for k in range(5):  # openings, so that a turning wheel can be seen turning
+        a = 2 * np.pi * k / 5
+        y, z = 33 * np.cos(a), 84 + 33 * np.sin(a)
+        hub = hub.cut(cq.Workplane("YZ", origin=(x - 20, y, z)).circle(11).extrude(40))
     can = (
         cq.Workplane("YZ", origin=(sign * 108 - 42, 0, 84)).circle(42).extrude(84).edges().fillet(5)
     )
@@ -149,6 +153,22 @@ def fan() -> dict[str, cq.Workplane]:
         )
         blades = blades.union(b)
     return {"frame:black": frame, "blades:grey": blades}
+
+
+def controller() -> dict[str, cq.Workplane]:
+    """Motor controller between the two motors: housing, heat sink fins and power connectors."""
+    housing = plan(118, 84, 6, 136, 24, y=36).faces(">Z").edges().fillet(2)
+    fins = None
+    for k in range(9):
+        fin = cq.Workplane("XY", origin=(-48 + 12 * k, 36, 160)).box(
+            3, 78, 14, centered=(True, True, False)
+        )
+        fins = fin if fins is None else fins.union(fin)
+    plugs = None
+    for x in (-36, 0, 36):
+        plug = cq.Workplane("XY", origin=(x, 82, 148)).box(22, 12, 14)
+        plugs = plug if plugs is None else plugs.union(plug)
+    return {"housing:black": housing, "fins:metal": fins, "plugs:copper": plugs}
 
 
 def build() -> dict[str, dict[str, cq.Workplane]]:
@@ -248,6 +268,7 @@ def build() -> dict[str, dict[str, cq.Workplane]]:
     ):
         board = board.union(cq.Workplane("XY", origin=(x, 176, z)).box(w, 12, h))
     parts["computer"] = {"board:board": board}
+    parts["controller"] = controller()
     return parts
 
 

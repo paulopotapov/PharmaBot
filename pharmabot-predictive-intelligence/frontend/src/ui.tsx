@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
-import type { Level } from "./data/types";
+import { Select } from "./Select";
+import type { Level, Robot } from "./data/types";
+import { worstLevel } from "./lib";
 
 const ICON = {
   critical: <path d="M8 1.5 15 14H1zM8 6v3.6M8 11.8v.2" />,
@@ -31,15 +33,50 @@ export function Panel({ title, aside, children, className = "" }: {
   );
 }
 
-export function RobotPicker({ robots, value, onChange }: {
-  robots: { id: string }[]; value: string; onChange: (id: string) => void;
+export function RobotPicker({ robots, value, onChange, label = "Robot" }: {
+  robots: Robot[]; value: string; onChange: (id: string) => void; label?: string;
 }) {
   return (
-    <label className="field inline">Robot
-      <select value={value} onChange={(e) => onChange(e.target.value)}>
-        {robots.map((r) => <option key={r.id}>{r.id}</option>)}
-      </select>
-    </label>
+    <Select inline label={label} value={value} onChange={onChange}
+      options={robots.map((r) => ({ value: r.id, label: r.id, mark: levelMark(worstLevel(r), r.in_service) }))} />
+  );
+}
+
+export function Tabs<T extends string>({ label, tabs, value, onChange }: {
+  label: string; tabs: Record<T, string>; value: T; onChange: (t: T) => void;
+}) {
+  return (
+    <div className="segmented tabs" role="group" aria-label={label}>
+      {(Object.keys(tabs) as T[]).map((t) => (
+        <button key={t} aria-pressed={t === value} onClick={() => onChange(t)}>{tabs[t]}</button>
+      ))}
+    </div>
+  );
+}
+
+/** One headline number with the words that make it meaningful. */
+export function Figure({ value, label, note, mark }: { value: ReactNode; label: string; note?: ReactNode; mark?: Mark }) {
+  return (
+    <div className="kpi">
+      <span>{mark && <i className={`dot ${mark}`} />}{label}</span>
+      <strong>{value}</strong>
+      {note && <small>{note}</small>}
+    </div>
+  );
+}
+
+/** Horizontal bars for comparing a few named numbers. */
+export function Bars({ rows, format, color = "var(--s1)" }: {
+  rows: { key: string; label: ReactNode; value: number; mark?: boolean }[]; format: (v: number) => string; color?: string;
+}) {
+  const top = Math.max(...rows.map((r) => r.value), 1e-9);
+  return (
+    <ul className="bars">
+      {rows.map((r) => (
+        <li key={r.key}><span>{r.label}</span>
+          <div className="bar"><i style={{ width: `${(82 * Math.max(r.value, 0)) / top}%`, background: r.mark === false ? undefined : color }} /><span>{format(r.value)}</span></div></li>
+      ))}
+    </ul>
   );
 }
 

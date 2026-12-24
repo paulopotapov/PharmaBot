@@ -13,8 +13,8 @@ import { Twin } from "./pages/Twin";
 const PAGES = [
   { id: "overview", label: "Overview", view: Overview, icon: "M3 11.5 12 4l9 7.5M5.5 10v9.5h13V10" },
   { id: "twin", label: "Digital Twin", view: Twin, icon: "m12 3 8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9" },
-  { id: "maintenance", label: "Predictive Maintenance", view: Maintenance, icon: "M14.5 6.5a4 4 0 0 1 5-1l-2.7 2.7 1.8 1.8L21 7.5a4.3 4.3 0 0 1-6 5L7.5 20 4 16.5 11.5 9a4.3 4.3 0 0 1 3-2.5z" },
-  { id: "telemetry", label: "Live Telemetry", view: Telemetry, icon: "M3 13h4l2.5-7 4.5 12 2.5-7H21" },
+  { id: "maintenance", label: "Maintenance", view: Maintenance, icon: "M14.5 6.5a4 4 0 0 1 5-1l-2.7 2.7 1.8 1.8L21 7.5a4.3 4.3 0 0 1-6 5L7.5 20 4 16.5 11.5 9a4.3 4.3 0 0 1 3-2.5z" },
+  { id: "telemetry", label: "Telemetry", view: Telemetry, icon: "M3 13h4l2.5-7 4.5 12 2.5-7H21" },
   { id: "models", label: "AI Models", view: Models, icon: "M6 6h.01M6 12h.01M6 18h.01M12 9h.01M12 15h.01M18 12h.01M6 6l6 3 6 3-6 3-6 3M6 12l6-3M6 12l6 3" },
   { id: "infrastructure", label: "Infrastructure", view: Infrastructure, icon: "M4 5h16v5H4zM4 14h16v5H4zM7.5 7.5h.01M7.5 16.5h.01" },
 ];

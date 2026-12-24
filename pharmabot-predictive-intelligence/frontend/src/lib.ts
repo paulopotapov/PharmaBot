@@ -3,6 +3,30 @@ import type { Level, Robot } from "./data/types";
 
 export const RUL_CAP = 720;
 
+/** Same limits as pharmabot_features/outputs.py. */
+export const levelOf = (rul: number, risk: number): Level =>
+  risk >= 0.5 ? "critical" : risk >= 0.15 || rul < 336 ? "warning" : null;
+
+/** Chance that at least one part of the robot fails within seven days, if parts fail independently. */
+export const robotRisk = (r: Pick<Robot, "components">) =>
+  1 - Object.values(r.components).reduce((ok, c) => ok * (1 - c.risk), 1);
+
+export interface ImpactInput {
+  robots: number; downtimeCost: number; failureChance: number; failureHours: number;
+  avoided: number; plannedHours: number;
+}
+/** Expected failures of a fleet in one period, with and without acting on the predictions. */
+export function impact(i: ImpactInput) {
+  const failures = i.robots * i.failureChance;
+  const hours = failures * i.failureHours;
+  const prevented = failures * i.avoided;
+  const hoursAfter = (failures - prevented) * i.failureHours + prevented * i.plannedHours;
+  return {
+    failures, hours, cost: hours * i.downtimeCost,
+    failuresAfter: failures - prevented, hoursAfter, costAfter: hoursAfter * i.downtimeCost,
+  };
+}
+
 export function worstLevel(r: Robot): Level {
   const levels = Object.values(r.components).map((c) => c.level);
   return levels.includes("critical") ? "critical" : levels.includes("warning") ? "warning" : null;
@@ -13,7 +37,11 @@ export function hours(h: number): string {
   if (h >= RUL_CAP * 0.97) return "30+ days left";
   return h >= 72 ? `${Math.round(h / 24)} days left` : `${Math.round(h)} h left`;
 }
-export const percent = (v: number | null, digits = 0) => v === null ? "–" : `${(100 * v).toFixed(digits)}%`;
+/** A component name inside a sentence: "left drive motor", but still "LiDAR spindle". */
+export const inText = (label: string) => (/^[A-Z][a-z]/.test(label) && !label.startsWith("LiDAR") ? label[0].toLowerCase() + label.slice(1) : label);
+export const percent = (v: number | null | undefined, digits = 0) => v == null ? "–" : `${(100 * v).toFixed(digits)}%`;
+export const euros = (v: number) =>
+  Intl.NumberFormat("en", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(v);
 export const compact = (n: number) =>
   Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(n);
 export const bytes = (n: number) =>

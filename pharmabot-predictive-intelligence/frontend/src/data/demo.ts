@@ -2,22 +2,30 @@
  * Replays a recording of the real stack, for hosting the interface without a backend.
  * `benchmarks/record_demo.py` writes the file. Nothing here invents values.
  */
+import { levelOf } from "../lib";
 import type {
-  Alert, DataSource, Fleet, Infrastructure, Model, RobotEvent, Spec, TrainingJob,
+  Alert, DataSource, Drift, Evaluation, Explanation, Fleet, Infrastructure, Model, Moment, Plan, Quality,
+  RobotEvent, SparePart, Spec, TrainingJob, WorkOrder,
 } from "./types";
 
 interface RobotTrack {
   hour: number[]; in_service: boolean[]; age_h: number[][];
-  channels: Record<string, number[]>;
+  channels: Record<string, (number | null)[]>;
   score: (number | null)[]; channel: (string | null)[];
   /** component -> [rul, low, high, risk, damage] per sample */
   components: Record<string, (number | null)[][]>;
+}
+/** What the platform answered at one moment of the recording. */
+interface Office {
+  at: number; explanations: Explanation[]; quality: Quality[]; orders: WorkOrder[]; parts: SparePart[];
+  plan: Plan; drift: Drift[];
+  /** robot -> component -> share of real readings */ shares: Record<string, Record<string, number>>;
 }
 interface Recording {
   start: number; step: number; samples: number; spec: Spec;
   robots: Record<string, RobotTrack>;
   alerts: Alert[]; events: RobotEvent[]; models: Model[]; training: TrainingJob[];
-  infrastructure: { at: number; data: Infrastructure }[];
+  infrastructure: { at: number; data: Infrastructure }[]; office: Office[]; evaluation: Evaluation;
 }
 
 const RECORDED = "This is a recorded demo. Run the platform to use operator actions.";
@@ -36,18 +44,18 @@ export async function demoSource(url: string): Promise<DataSource> {
   /** Recorded timestamps are moved so that the current sample is "now". */
   const shift = (t: string | number) =>
     new Date(new Date(t).getTime() - recorded(position()) + Date.now()).toISOString();
-  const level = (rul: number, risk: number) =>
-    risk >= 0.5 ? "critical" as const : risk >= 0.15 || rul < 336 ? "warning" as const : null;
   const moved = (a: Alert): Alert => ({
     ...a, opened_at: shift(a.opened_at),
     acked_at: a.acked_at && shift(a.acked_at),
     resolved_at: a.resolved_at && new Date(a.resolved_at).getTime() <= recorded(position())
       ? shift(a.resolved_at) : null,
   });
+  const office = (): Office => rec.office.findLast((o) => o.at <= recorded(position())) ?? rec.office[0];
   const past = (t: string) => new Date(t).getTime() <= recorded(position());
 
   const fleet = (): Fleet => {
     const i = position();
+    const { shares } = office();
     const robots = Object.entries(rec.robots).map(([id, r]) => {
       const components: Fleet["robots"][number]["components"] = {};
       rec.spec.components.forEach((c, k) => {
@@ -56,7 +64,8 @@ export async function demoSource(url: string): Promise<DataSource> {
         const [rul, low, high, risk] = r.components[c.key][j] as number[];
         components[c.key] = {
           time: shift(recorded(j)), rul_h: rul, rul_low_h: low, rul_high_h: high, risk,
-          age_h: r.age_h[i][k], level: level(rul, risk),
+          age_h: r.age_h[i][k], level: levelOf(rul, risk),
+          data_share: shares[id]?.[c.key] ?? 1,
         };
       });
       return {
@@ -71,10 +80,10 @@ export async function demoSource(url: string): Promise<DataSource> {
       .sort((a, b) => a.severity.localeCompare(b.severity) || b.opened_at.localeCompare(a.opened_at));
     return { robots, alerts };
   };
-  const range = (minutes: number) => {
+  const range = (minutes: number, points = 600) => {
     const end = position();
     const from = Math.max(0, end - Math.round((minutes * 60) / rec.step));
-    const every = Math.max(1, Math.ceil((end - from) / 600));
+    const every = Math.max(1, Math.ceil((end - from) / points));
     const out: number[] = [];
     for (let i = end; i >= from; i -= every) out.unshift(i);
     return out;
@@ -118,6 +127,33 @@ export async function demoSource(url: string): Promise<DataSource> {
     alerts: async () => rec.alerts.filter((a) => past(a.opened_at)).map(moved),
     events: async () => rec.events.filter((e) => past(e.time))
       .map((e) => ({ ...e, time: shift(e.time) })),
+    async timeline(robot, minutes) {
+      const r = rec.robots[robot];
+      const moments = range(minutes, 240).map((i): Moment => {
+        const components: Moment["components"] = {};
+        for (const [key, track] of Object.entries(r.components)) {
+          const [rul_h, , , risk] = track[i];
+          if (rul_h !== null && risk !== null) components[key] = { rul_h, risk, level: levelOf(rul_h, risk) };
+        }
+        return {
+          time: shift(recorded(i)), hour: r.hour[i], in_service: r.in_service[i], components,
+          speed_mps: r.channels.speed_mps[i], battery_soc: r.channels.battery_soc[i],
+        };
+      });
+      const events = rec.events.filter((e) => e.robot_id === robot && past(e.time))
+        .map((e) => ({ ...e, time: shift(e.time) }));
+      return { moments, events };
+    },
+    explanations: async (robot) => office().explanations.filter((e) => e.robot_id === robot),
+    quality: async () => office().quality,
+    workOrders: async () => office().orders.map((o) => ({
+      ...o, created_at: shift(o.created_at), done_at: o.done_at && shift(o.done_at),
+    })),
+    spareParts: async () => office().parts,
+    plan: async () => office().plan,
+    evaluation: async () => rec.evaluation,
+    drift: async () => office().drift,
+    audit: async () => [],
     models: async () => rec.models,
     training: async () => rec.training,
     async infrastructure() {
@@ -134,6 +170,6 @@ export async function demoSource(url: string): Promise<DataSource> {
     },
     csvUrl: () => null,
     signIn: refuse, signedIn: () => false, command: refuse, acknowledge: refuse,
-    promote: refuse, train: refuse, loadTest: refuse,
+    promote: refuse, rollback: refuse, createOrder: refuse, moveOrder: refuse, setStock: refuse, train: refuse, loadTest: refuse,
   };
 }

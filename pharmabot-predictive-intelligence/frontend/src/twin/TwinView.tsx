@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import type { Component, Robot } from "../data/types";
-import { hours, worstLevel } from "../lib";
+import { hours } from "../lib";
 import { LEVEL_COLOR, RobotModel, Stage, componentMap, loadModel, moodOf, webglAvailable } from "./robot";
 
 type Offsets = Record<string, THREE.Vector3>;
@@ -18,15 +18,15 @@ for (const [part, s] of Object.entries(componentMap.structure))
 
 interface Props {
   robot: Robot; components: Component[]; selected: string | null; onSelect: (key: string | null) => void;
-  seeThrough: boolean; explode: number;
+  seeThrough: boolean; explode: number; /** Wheels and fan follow the telemetry. */ motion: boolean; fanRpm: number;
 }
 
-export function TwinView({ robot, components, selected, onSelect, seeThrough, explode }: Props) {
+export function TwinView({ robot, components, selected, onSelect, seeThrough, explode, motion, fanRpm }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const labels = useRef<HTMLDivElement>(null);
   const lines = useRef<SVGSVGElement>(null);
-  const state = useRef({ seeThrough, explode, selected });
-  state.current = { seeThrough, explode, selected };
+  const state = useRef({ seeThrough, explode, selected, motion, fanRpm });
+  state.current = { seeThrough, explode, selected, motion, fanRpm };
   const live = useRef<{
     stage: Stage; model: RobotModel | null; paint: () => void;
   } | null>(null);
@@ -39,7 +39,7 @@ export function TwinView({ robot, components, selected, onSelect, seeThrough, ex
     if (!supported) return;
     const stage = new Stage(host.current!);
     const { scene, camera, renderer } = stage;
-    scene.background = new THREE.Color("#e3e8ea");
+    scene.background = new THREE.Color("#e9ecea");
     const floor = new THREE.Mesh(
       new THREE.CircleGeometry(6, 64),
       new THREE.ShadowMaterial({ opacity: 0.22 }),
@@ -88,16 +88,15 @@ export function TwinView({ robot, components, selected, onSelect, seeThrough, ex
         if (!key) continue;
         const mood = moodOf(r.components[key]?.level);
         const strong = key === sel;
-        material.emissive.set(strong || mood !== "good" ? LEVEL_COLOR[mood] : "#000000");
-        material.emissiveIntensity = strong ? 0.55 : mood === "critical" ? 0.6 : 0.4;
+        material.emissive.set(LEVEL_COLOR[mood]);
+        material.emissiveIntensity = strong ? 0.6 : mood === "critical" ? 0.55 : mood === "warning" ? 0.4 : 0.12;
       }
-      model.setStatus(moodOf(worstLevel(r), r.in_service), r.battery_soc);
       stage.invalidate();
     };
 
     loadModel().then((template) => {
       if (gone) return;
-      model = new RobotModel(template, robotRef.current.id);
+      model = new RobotModel(template);
       model.root.traverse((o) => {
         if (!(o instanceof THREE.Mesh)) return;
         if (o.name === "expression") return;
@@ -132,12 +131,12 @@ export function TwinView({ robot, components, selected, onSelect, seeThrough, ex
       const reach = narrow ? w / 2 - 8 : Math.min(w / 2 - 16, 330);
       const left = items.filter((i) => i.p.x < centre).sort((a, b) => a.p.x - b.p.x);
       const right = items.filter((i) => i.p.x >= centre).sort((a, b) => b.p.x - a.p.x);
-      while (left.length > 3) right.push(left.pop()!);
-      while (right.length > 3) left.push(right.pop()!);
+      while (left.length > 4) right.push(left.pop()!);
+      while (right.length > 4) left.push(right.pop()!);
       let svg = "";
       for (const [side, list] of [[-1, left], [1, right]] as const) {
         list.sort((a, b) => a.p.y - b.p.y);
-        const gap = 58;
+        const gap = h < 520 ? 50 : 58;
         const middle = list.reduce((s, i) => s + i.p.y, 0) / (list.length || 1);
         let y = Math.min(Math.max(70, middle - (gap * (list.length - 1)) / 2), h - 40 - gap * (list.length - 1));
         for (const i of list) {
@@ -177,8 +176,11 @@ export function TwinView({ robot, components, selected, onSelect, seeThrough, ex
         }
         stage.invalidate();
       }
+      const speed = robotRef.current.in_service ? (robotRef.current.speed_mps ?? 0) : 0;
+      const turning = s.motion && model !== null && (speed > 0 || s.fanRpm > 0);
+      if (turning) model!.spin(dt, speed, s.fanRpm);
       layoutLabels();
-      return moving;
+      return moving || turning;
     };
 
     // a click that did not drag selects the part under the pointer
@@ -205,7 +207,7 @@ export function TwinView({ robot, components, selected, onSelect, seeThrough, ex
     // the scene is rebuilt per robot; everything else flows in through refs
   }, [robot.id, supported]);
 
-  useEffect(() => live.current?.paint(), [robot, selected, ready]);
+  useEffect(() => live.current?.paint(), [robot, selected, ready, motion]);
 
   return (
     <div className="twin-view" ref={host}>
@@ -217,7 +219,7 @@ export function TwinView({ robot, components, selected, onSelect, seeThrough, ex
           return (
             <button key={c.key} data-key={c.key} aria-pressed={selected === c.key} hidden={!ready}
               className={`callout ${moodOf(s?.level)}`} onClick={() => onSelect(selected === c.key ? null : c.key)}>
-              <b>{c.label}</b>
+              <b><i className={`dot ${moodOf(s?.level)}`} />{c.label}</b>
               <span>{s ? hours(s.rul_h) : "No estimate yet"}</span>
             </button>
           );
