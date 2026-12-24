@@ -1,0 +1,28 @@
+groups:
+  - name: pharmabot
+    rules:
+      - alert: ServiceDown
+        expr: absent(up{job="api"} == 1) or absent(up{job="ingest"} == 1) or absent(up{job="inference"} == 1)
+        for: 1m
+        labels: { severity: critical }
+        annotations: { summary: "No {{ $labels.job }} replica answers" }
+      - alert: NoTelemetry
+        expr: sum(rate(pharmabot_ingest_messages_total{kind="telemetry"}[2m])) == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations: { summary: "No robot has sent telemetry for two minutes" }
+      - alert: PredictionsLate
+        expr: max(pharmabot_inference_lag_seconds) > 30
+        for: 2m
+        labels: { severity: warning }
+        annotations: { summary: "The oldest sample has waited {{ $value | humanizeDuration }} for a prediction" }
+      - alert: MessagesRefused
+        expr: sum(rate(pharmabot_ingest_refused_total[5m])) / sum(rate(pharmabot_ingest_messages_total[5m])) > 0.01
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "More than 1% of the robot messages do not follow the contract" }
+      - alert: ApiErrors
+        expr: sum(rate(pharmabot_http_requests_total{status=~"5.."}[5m])) > 0.05
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "The API is answering with server errors" }

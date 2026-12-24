@@ -20,7 +20,7 @@ spec:
       securityContext: { runAsUser: 70, runAsGroup: 70, fsGroup: 70, runAsNonRoot: true, seccompProfile: { type: RuntimeDefault } }
       containers:
         - name: db
-          image: timescale/timescaledb:2.24.0-pg17
+          image: timescale/timescaledb:2.24.0-pg17@sha256:8ab414f7f73fd47dfa643097f1a753e2ac009c70fcb0de5717d0e79d21e7b7d6
           args: [postgres, -c, max_connections=200]
           env:
             - { name: POSTGRES_USER, value: pharmabot }
@@ -55,7 +55,7 @@ spec:
       securityContext: { runAsUser: 1883, runAsNonRoot: true, seccompProfile: { type: RuntimeDefault } }
       containers:
         - name: mosquitto
-          image: eclipse-mosquitto:2.0.22
+          image: eclipse-mosquitto:2.0.22@sha256:81a6193ae693942a3231cd3ac52875b02b7e3a19da671b2fb4b55cc874c5b279
           command: [/bin/sh, /config/start.sh]
           env:
             - name: MQTT_ROBOT_PASSWORD

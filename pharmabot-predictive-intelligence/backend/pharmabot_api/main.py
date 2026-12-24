@@ -123,13 +123,16 @@ if settings().allowed_origins:
 
 @app.middleware("http")
 async def observe(request: Request, call_next):
-    t0 = time.perf_counter()
-    response = await call_next(request)
-    route = getattr(request.scope.get("route"), "path", "unmatched")
-    REQUESTS.labels(request.method, route, response.status_code).inc()
-    LATENCY.labels(route).observe(time.perf_counter() - t0)
-    S.beat.processed += 1
-    return response
+    t0, status = time.perf_counter(), 500  # what the client gets when the handler raises
+    try:
+        response = await call_next(request)
+        status = response.status_code
+        return response
+    finally:
+        route = getattr(request.scope.get("route"), "path", "unmatched")
+        REQUESTS.labels(request.method, route, status).inc()
+        LATENCY.labels(route).observe(time.perf_counter() - t0)
+        S.beat.processed += 1
 
 
 async def fetch(sql: str, args: tuple = ()) -> list[dict]:
@@ -594,6 +597,8 @@ async def models() -> list[dict]:
 async def evaluation() -> dict:
     """Benchmarks of the shipped models: other conditions, explanations, maintenance policies."""
     file = FilePath(settings().seed_models_dir) / "evaluation.json"
+    if not file.exists():
+        raise HTTPException(404, "The models have not been benchmarked yet: make benchmarks")
     return json.loads(await asyncio.to_thread(file.read_text))
 
 

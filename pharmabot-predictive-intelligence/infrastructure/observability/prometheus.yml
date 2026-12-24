@@ -1,0 +1,10 @@
+# Used unchanged in Compose and Kubernetes: both resolve these names to one address per replica.
+global: { scrape_interval: 5s, evaluation_interval: 15s }
+rule_files: [alerts.yml]
+scrape_configs:
+  - job_name: api
+    dns_sd_configs: [{ names: [api-metrics], type: A, port: 8000, refresh_interval: 10s }]
+  - job_name: ingest
+    dns_sd_configs: [{ names: [ingest], type: A, port: 9100, refresh_interval: 10s }]
+  - job_name: inference
+    dns_sd_configs: [{ names: [inference], type: A, port: 9100, refresh_interval: 10s }]

@@ -1,0 +1,26 @@
+# The platform from ../k8s plus Prometheus, Grafana and Jaeger. k8s/up.sh copies the shared settings here.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: pharmabot
+resources: [../k8s, observability.yaml]
+configMapGenerator:
+  - { name: prometheus, files: [settings/prometheus.yml, settings/alerts.yml] }
+  - { name: grafana-datasources, files: [settings/grafana/provisioning/datasources/sources.yaml] }
+  - { name: grafana-providers, files: [settings/grafana/provisioning/dashboards/files.yaml] }
+  - { name: grafana-dashboards, files: [settings/grafana/dashboards/platform.json] }
+patches:
+  - patch: |
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: api }
+      spec: { template: { spec: { containers: [{ name: api, env: [{ name: OTLP_ENDPOINT, value: "http://jaeger:4318" }] }] } } }
+  - patch: |
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: ingest }
+      spec: { template: { spec: { containers: [{ name: ingest, env: [{ name: OTLP_ENDPOINT, value: "http://jaeger:4318" }] }] } } }
+  - patch: |
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: inference }
+      spec: { template: { spec: { containers: [{ name: inference, env: [{ name: OTLP_ENDPOINT, value: "http://jaeger:4318" }] }] } } }

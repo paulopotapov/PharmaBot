@@ -28,7 +28,7 @@ metadata: { name: api }
 spec:
   podSelector: { matchLabels: { app: api } }
   ingress:
-    - from: [{ podSelector: { matchLabels: { app: frontend } } }]
+    - from: [{ podSelector: { matchExpressions: [{ key: app, operator: In, values: [frontend, prometheus] }] } }]
       ports: [{ port: 8000 }]
 ---
 apiVersion: networking.k8s.io/v1
@@ -39,6 +39,15 @@ spec:
   ingress:
     - from: [{ podSelector: { matchLabels: { app: trainer } } }]
       ports: [{ port: 5000 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: worker-metrics }
+spec:
+  podSelector: { matchExpressions: [{ key: app, operator: In, values: [ingest, inference] }] }
+  ingress:
+    - from: [{ podSelector: { matchLabels: { app: prometheus } } }]
+      ports: [{ port: 9100 }]
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy

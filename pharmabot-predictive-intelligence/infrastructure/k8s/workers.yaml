@@ -1,3 +1,9 @@
+# Headless: one address per replica, for Prometheus.
+apiVersion: v1
+kind: Service
+metadata: { name: ingest }
+spec: { clusterIP: None, selector: { app: ingest }, ports: [{ name: metrics, port: 9100 }] }
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata: { name: ingest }
@@ -22,7 +28,10 @@ spec:
         - name: ingest
           image: pharmabot/backend
           command: [python, -m, pharmabot_api.ingest]
+          ports: [{ name: metrics, containerPort: 9100 }]
           env:
+            - { name: METRICS_PORT, value: "9100" }
+            - { name: OTLP_ENDPOINT, value: "" }
             - name: POSTGRES_PASSWORD
               valueFrom: { secretKeyRef: { name: pharmabot, key: POSTGRES_PASSWORD } }
             - { name: DATABASE_URL, value: "postgresql://pharmabot:$(POSTGRES_PASSWORD)@db:5432/pharmabot" }
@@ -34,6 +43,12 @@ spec:
           resources: { requests: { cpu: 300m, memory: 96Mi }, limits: { memory: 384Mi } }
           volumeMounts: [{ name: tmp, mountPath: /tmp }]
       volumes: [{ name: tmp, emptyDir: {} }]
+---
+# Headless: one address per replica, for Prometheus.
+apiVersion: v1
+kind: Service
+metadata: { name: inference }
+spec: { clusterIP: None, selector: { app: inference }, ports: [{ name: metrics, port: 9100 }] }
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -59,7 +74,10 @@ spec:
         - name: inference
           image: pharmabot/backend
           command: [python, -m, pharmabot_api.inference]
+          ports: [{ name: metrics, containerPort: 9100 }]
           env:
+            - { name: METRICS_PORT, value: "9100" }
+            - { name: OTLP_ENDPOINT, value: "" }
             - name: POSTGRES_PASSWORD
               valueFrom: { secretKeyRef: { name: pharmabot, key: POSTGRES_PASSWORD } }
             - { name: DATABASE_URL, value: "postgresql://pharmabot:$(POSTGRES_PASSWORD)@db:5432/pharmabot" }
@@ -129,7 +147,7 @@ spec:
             - { name: MQTT_USERNAME, value: robot }
             - name: MQTT_PASSWORD
               valueFrom: { secretKeyRef: { name: pharmabot, key: MQTT_ROBOT_PASSWORD } }
-            - { name: SIM_STATE_FILE, value: /state/fleet.pkl }
+            - { name: SIM_STATE_FILE, value: /state/fleet.npz }
           securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
           resources: { requests: { cpu: 100m, memory: 96Mi }, limits: { memory: 512Mi } }
           volumeMounts: [{ name: tmp, mountPath: /tmp }, { name: state, mountPath: /state }]

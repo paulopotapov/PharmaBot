@@ -50,8 +50,12 @@ jobs:
           cp -R infrastructure/mosquitto infrastructure/k8s/mosquitto
           kubectl kustomize infrastructure/k8s > /tmp/rendered.yaml
           kubectl kustomize infrastructure/gcp > /tmp/rendered-gcp.yaml
+          cp -R infrastructure/observability infrastructure/k8s-observability/settings
+          kubectl kustomize infrastructure/k8s-observability > /tmp/rendered-observability.yaml
           shellcheck --severity=warning infrastructure/gcp/*.sh infrastructure/k8s/up.sh infrastructure/make-env.sh
-          docker compose -f infrastructure/compose.yaml config --quiet
+          docker compose -f infrastructure/compose.yaml --profile observability config --quiet
+      - name: Check the Prometheus settings and alert rules
+        run: docker run --rm --entrypoint promtool -v "$PWD/infrastructure/observability:/c:ro" prom/prometheus:v3.8.1 check config /c/prometheus.yml
 
   stack:
     needs: [python, frontend]

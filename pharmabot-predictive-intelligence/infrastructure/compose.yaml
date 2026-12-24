@@ -11,6 +11,8 @@ x-backend: &backend
     MQTT_PASSWORD: ${MQTT_PLATFORM_PASSWORD:?run make env first}
     STEP_SECONDS: ${SIM_STEP_SECONDS:-2}
     SEED_MODELS_DIR: /app/machine-learning/artifacts
+    METRICS_PORT: 9100
+    OTLP_ENDPOINT: ${OTLP_ENDPOINT:-}
   depends_on: &backend-deps
     migrate: { condition: service_completed_successfully }
     broker: { condition: service_healthy }
@@ -21,7 +23,7 @@ x-backend: &backend
 
 services:
   db:
-    image: timescale/timescaledb:2.24.0-pg17
+    image: timescale/timescaledb:2.24.0-pg17@sha256:8ab414f7f73fd47dfa643097f1a753e2ac009c70fcb0de5717d0e79d21e7b7d6
     restart: unless-stopped
     environment:
       POSTGRES_USER: pharmabot
@@ -34,7 +36,7 @@ services:
       retries: 40
 
   broker:
-    image: eclipse-mosquitto:2.0.22
+    image: eclipse-mosquitto:2.0.22@sha256:81a6193ae693942a3231cd3ac52875b02b7e3a19da671b2fb4b55cc874c5b279
     restart: unless-stopped
     user: "1883"
     entrypoint: [/config/start.sh]
@@ -64,6 +66,7 @@ services:
       test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/readyz')"]
       interval: 5s
       retries: 20
+    networks: { default: { aliases: [api-metrics] } }
 
   ingest:
     <<: *backend
@@ -82,7 +85,7 @@ services:
       MQTT_PASSWORD: ${MQTT_ROBOT_PASSWORD}
       SIM_ROBOTS: ${SIM_ROBOTS:-8}
       SIM_STEP_SECONDS: ${SIM_STEP_SECONDS:-2}
-      SIM_STATE_FILE: /state/fleet.pkl
+      SIM_STATE_FILE: /state/fleet.npz
     volumes: ["simulator:/state"]
     depends_on:
       <<: *backend-deps
@@ -116,4 +119,45 @@ services:
     ports: ["127.0.0.1:${WEB_PORT:-8080}:8080"]
     depends_on: { api: { condition: service_healthy } }
 
-volumes: { db: {}, mlflow: {}, simulator: {} }
+  # Optional: `make up-observability`. Nothing else needs these three.
+  prometheus:
+    image: prom/prometheus:v3.8.1@sha256:2b6f734e372c1b4717008f7d0a0152316aedd4d13ae17ef1e3268dbfaf68041b
+    profiles: [observability]
+    restart: unless-stopped
+    command: [--config.file=/etc/prometheus/prometheus.yml, --storage.tsdb.path=/prometheus, --storage.tsdb.retention.time=7d]
+    volumes: ["./observability:/etc/prometheus:ro", "prometheus:/prometheus"]
+    ports: ["127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  jaeger:
+    image: jaegertracing/jaeger:2.13.0@sha256:d5e5fe1c2b2f663b07c28c6f7cc5a6e61aef076752dab8df8eeb6b0f5494c94b
+    profiles: [observability]
+    restart: unless-stopped
+    ports: ["127.0.0.1:${JAEGER_PORT:-16686}:16686"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  grafana:
+    image: grafana/grafana:12.4.0@sha256:b0ae311af06228bcfd4a620504b653db80f5b91e94dc3dc2a5b7dab202bcde20
+    profiles: [observability]
+    restart: unless-stopped
+    # Read-only for everyone on this computer, so there is no password to manage.
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_AUTH_BASIC_ENABLED: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/dashboards/platform.json
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/etc/grafana/dashboards:ro
+    ports: ["127.0.0.1:${GRAFANA_PORT:-3000}:3000"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+volumes: { db: {}, mlflow: {}, simulator: {}, prometheus: {} }

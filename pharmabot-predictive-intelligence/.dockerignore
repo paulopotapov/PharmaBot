@@ -8,6 +8,7 @@ infrastructure/.env
 docs
 infrastructure/k8s/secrets.env
 infrastructure/k8s/mosquitto
+infrastructure/k8s-observability/settings
 frontend/public/recording.json
 **/dist-demo
 benchmarks
