@@ -289,7 +289,7 @@ dialog footer { display: flex; justify-content: flex-end; gap: 9px; }
   nav a { flex: none; padding: 9px 11px; } nav a svg { display: none; } nav em { margin-left: 2px; }
   .origin { margin: 0; padding: 0 8px; flex: none; white-space: nowrap; } .origin small { display: none; }
   .twin { grid-template-columns: minmax(0, 1fr); height: auto; }
-  .twin-stage { height: 68vh; }
+  .twin-stage { height: 76vh; min-height: 560px; } .twin-view { bottom: 132px; }
   .page { padding: 20px 14px 40px; } .panel { padding: 16px 14px; }
   .hero-text { left: 14px; top: 16px; } .twin-bar { left: 14px; right: 14px; top: 14px; gap: 8px 14px; }
 }

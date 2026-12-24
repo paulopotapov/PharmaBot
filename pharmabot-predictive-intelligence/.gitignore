@@ -1,6 +1,7 @@
 node_modules/
 dist/
 dist-demo/
+dist-single/
 __pycache__/
 *.egg-info/
 .venv/

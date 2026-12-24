@@ -30,8 +30,16 @@ interface Recording {
 
 const RECORDED = "This is a recorded demo. Run the platform to use operator actions.";
 
+/** The recording comes from inside the page in the single-file demo, and from the server otherwise. */
+async function loadRecording(url: string): Promise<Recording> {
+  const inside = document.getElementById("recording")?.textContent;
+  if (!inside) return (await fetch(url)).json();
+  const packed = Uint8Array.from(atob(inside), (c) => c.charCodeAt(0));
+  return new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream("gzip"))).json();
+}
+
 export async function demoSource(url: string): Promise<DataSource> {
-  const rec: Recording = await (await fetch(url)).json();
+  const rec = await loadRecording(url);
   // start while the load test has the most replicas running, with history behind it
   const busiest = rec.infrastructure.reduce((a, b) => b.data.replicas.length > a.data.replicas.length ? b : a);
   const first = Math.round((busiest.at - rec.start) / 1000 / rec.step);
