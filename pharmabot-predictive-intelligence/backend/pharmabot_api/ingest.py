@@ -13,39 +13,46 @@ import queue
 import signal
 import threading
 import time
-from datetime import datetime
-from typing import Annotated, Literal
+from datetime import UTC, datetime, timedelta
 
+import numpy as np
 import paho.mqtt.client as mqtt
 import psycopg
+from pharmabot_adapters.contract import Event, Finite, RobotId, Telemetry
+from pharmabot_features.pipeline import impossible
 from pharmabot_sim.spec import CHANNEL_KEYS, COMPONENT_KEYS, COMPONENTS
-from pydantic import AwareDatetime, BaseModel, Field, ValidationError
+from prometheus_client import Counter
+from pydantic import AwareDatetime, BaseModel, ValidationError
 
 from .heartbeat import INSTANCE, Heartbeat
+from .observability import serve_metrics, start_tracing
 from .settings import settings
 
 log = logging.getLogger("ingest")
-RobotId = Annotated[str, Field(pattern=r"^[A-Z]{2,8}-\d{2,6}$")]
-Finite = Annotated[float, Field(allow_inf_nan=False, ge=-1e6, le=1e6)]
 LABEL = {c.key: c.label for c in COMPONENTS}
+MAX_CLOCK_SKEW = timedelta(seconds=60)  # a sample from the future would hide newer ones
+ACCEPTED = Counter("pharmabot_ingest_messages_total", "Messages stored", ["kind"])
+REFUSED = Counter("pharmabot_ingest_refused_total", "Messages dropped", ["reason"])
+NULLED = Counter("pharmabot_ingest_impossible_values_total", "Readings out of range", ["channel"])
 
 
-class Telemetry(BaseModel):
-    robot: RobotId
-    ts: AwareDatetime
-    hour: int = Field(ge=0)
-    in_service: bool
-    channels: dict[str, Finite]
-    age_h: dict[str, Finite]
+class Row(Telemetry):
+    """A validated telemetry message on its way into the database."""
 
     def row(self) -> tuple:
+        """Impossible readings are stored as missing and their names are kept."""
+        values = np.array([np.nan if v is None else v for v in self.channels.values()])
+        bad = impossible(values)
+        for k in np.nonzero(bad)[0]:
+            NULLED.labels(CHANNEL_KEYS[k]).inc()
         return (
             self.ts,
             self.robot,
             self.hour,
             self.in_service,
             [self.age_h[k] for k in COMPONENT_KEYS],
-            *(self.channels[k] for k in CHANNEL_KEYS),
+            [CHANNEL_KEYS[k] for k in np.nonzero(bad)[0]],
+            *(None if b or np.isnan(v) else float(v) for v, b in zip(values, bad, strict=True)),
         )
 
 
@@ -59,16 +66,8 @@ class Truth(BaseModel):
         return (self.ts, self.robot, [self.damage[k] for k in COMPONENT_KEYS], self.fault)
 
 
-class Event(BaseModel):
-    robot: RobotId
-    ts: AwareDatetime
-    kind: Literal["failed", "replaced"]
-    component: Literal[COMPONENT_KEYS]  # type: ignore[valid-type]
-    age_h: Finite
-
-
-SCHEMAS = {"telemetry": Telemetry, "truth": Truth, "event": Event}
-_COLS = ("time", "robot_id", "hour", "in_service", "age_h", *CHANNEL_KEYS)
+SCHEMAS = {"telemetry": Row, "truth": Truth, "event": Event}
+_COLS = ("time", "robot_id", "hour", "in_service", "age_h", "rejected", *CHANNEL_KEYS)
 INSERT_TELEMETRY = (
     f"INSERT INTO telemetry ({', '.join(_COLS)}) "
     f"VALUES ({', '.join(['%s'] * len(_COLS))}) ON CONFLICT DO NOTHING"
@@ -80,20 +79,47 @@ def parse(topic: str, payload: bytes) -> BaseModel | None:
     parts = topic.split("/")
     schema = SCHEMAS.get(parts[-1])
     if schema is None or len(payload) > 8192:
+        REFUSED.labels("size or topic").inc()
         return None
     try:
         item = schema.model_validate(json.loads(payload))
-        if item.robot != parts[2]:
-            return None
-        if not isinstance(item, Event):
-            item.row()  # every expected channel must be present
-        return item
+        if isinstance(item, Truth):
+            item.row()  # every component must be present
     except (ValueError, KeyError, ValidationError):
+        REFUSED.labels("malformed").inc()
         return None
+    if item.robot != parts[2]:
+        REFUSED.labels("wrong robot").inc()
+        return None
+    if item.ts > datetime.now(UTC) + MAX_CLOCK_SKEW:
+        REFUSED.labels("clock ahead").inc()
+        return None
+    ACCEPTED.labels(parts[-1]).inc()
+    return item
+
+
+def close_orders(cur: psycopg.Cursor, e: Event) -> None:
+    """A swapped part finishes its work order and leaves the store room."""
+    cur.execute(
+        "UPDATE spare_parts SET stock = greatest(stock - 1, 0) WHERE component = %s",
+        (e.component,),
+    )
+    cur.execute(
+        "UPDATE work_orders SET status = 'done', done_at = %s, outcome = %s "
+        "WHERE robot_id = %s AND component = %s AND status IN ('open', 'started')",
+        (e.ts, "in time" if e.kind == "replaced" else "failed first", e.robot, e.component),
+    )
+    if e.kind == "failed" and cur.rowcount == 0:
+        cur.execute(
+            "INSERT INTO work_orders (robot_id, component, kind, priority, status, reason, "
+            "created_at, done_at, outcome) VALUES (%s, %s, 'corrective', 1, 'done', "
+            "'Failed without a work order', %s, %s, 'failed first')",
+            (e.robot, e.component, e.ts, e.ts),
+        )
 
 
 def store(conn: psycopg.Connection, items: list[BaseModel]) -> None:
-    telemetry = [i for i in items if isinstance(i, Telemetry)]
+    telemetry = [i for i in items if isinstance(i, Row)]
     truth = [i for i in items if isinstance(i, Truth)]
     events = [i for i in items if isinstance(i, Event)]
     with conn.transaction(), conn.cursor() as cur:
@@ -132,6 +158,7 @@ def store(conn: psycopg.Connection, items: list[BaseModel]) -> None:
                 "AND resolved_at IS NULL",
                 (e.ts, e.robot, e.component),
             )
+            close_orders(cur, e)
             if e.kind == "failed":
                 # logged as already resolved: the robot swaps the part during its repair stop
                 cur.execute(
@@ -185,6 +212,7 @@ class Ingest:
 
     def run(self) -> None:
         self.beat.start()
+        serve_metrics()
         self.client.connect_async(self.cfg.mqtt_host, self.cfg.mqtt_port)
         self.client.loop_start()
         conn = None
@@ -196,7 +224,7 @@ class Ingest:
             good = [i for i in items if i is not None]
             if len(good) < len(items):
                 self.rejected += len(items) - len(good)
-                log.warning("rejected %d malformed messages so far", self.rejected)
+                log.warning("rejected %d unusable messages so far", self.rejected)
             while not self.stop.is_set():
                 try:
                     if conn is None or conn.closed:
@@ -220,6 +248,7 @@ class Ingest:
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
+    start_tracing("ingest")
     svc = Ingest()
     for sig in (signal.SIGTERM, signal.SIGINT):
         signal.signal(sig, lambda *_: svc.stop.set())

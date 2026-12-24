@@ -1,0 +1,51 @@
+{
+  "properties": {
+    "robot": {
+      "pattern": "^[A-Z]{2,8}-\\d{2,6}$",
+      "title": "Robot",
+      "type": "string"
+    },
+    "ts": {
+      "format": "date-time",
+      "title": "Ts",
+      "type": "string"
+    },
+    "kind": {
+      "enum": [
+        "failed",
+        "replaced"
+      ],
+      "title": "Kind",
+      "type": "string"
+    },
+    "component": {
+      "enum": [
+        "battery",
+        "motor_left",
+        "motor_right",
+        "casters",
+        "lidar",
+        "fan",
+        "controller",
+        "computer"
+      ],
+      "title": "Component",
+      "type": "string"
+    },
+    "age_h": {
+      "maximum": 1000000.0,
+      "minimum": 0,
+      "title": "Age H",
+      "type": "number"
+    }
+  },
+  "required": [
+    "robot",
+    "ts",
+    "kind",
+    "component",
+    "age_h"
+  ],
+  "title": "Event",
+  "type": "object"
+}

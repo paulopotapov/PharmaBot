@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     step_seconds: float = 2.0  # wall-clock seconds per simulated operating hour
     mlflow_public_url: str = ""
     allowed_origins: str = ""
+    metrics_port: int = 0  # workers serve Prometheus metrics here, 0 turns it off
+    otlp_endpoint: str = ""  # traces go here, for example http://tempo:4318
     seed_models_dir: str = "machine-learning/artifacts"
 
 

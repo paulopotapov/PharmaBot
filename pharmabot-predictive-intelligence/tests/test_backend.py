@@ -1,16 +1,20 @@
 import json
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
+from pharmabot_adapters.contract import Event
 from pharmabot_api import main, security
-from pharmabot_api.ingest import Event, Telemetry, parse
+from pharmabot_api.ingest import Row, parse
 from pharmabot_api.levels import wear_level
 from pharmabot_api.settings import settings
 from pharmabot_mlops.gate import passes
-from pharmabot_sim.physics import FleetSimulator
+from pharmabot_sim.physics import FleetConfig, FleetSimulator
 from pharmabot_sim.publisher import telemetry_message
+from pharmabot_sim.spec import CHANNEL_KEYS
+
+WHOLE = FleetConfig(sensor_fault_rate_per_h=0, missing_rate=0, gap_rate_per_h=0)
 
 
 @pytest.fixture
@@ -23,17 +27,37 @@ def client(monkeypatch):
 
 
 def message(**changes) -> bytes:
-    m = telemetry_message("PB-01", 0, FleetSimulator(1).step(), datetime.now(UTC))
+    m = telemetry_message("PB-01", 0, FleetSimulator(1, 0, WHOLE).step(), datetime.now(UTC))
     return json.dumps(m | changes).encode()
 
 
 TOPIC = "pharmabot/v1/PB-01/telemetry"
 
 
+def channels(item: Row) -> dict:
+    return dict(zip(CHANNEL_KEYS, item.row()[6:], strict=True))
+
+
 def test_valid_telemetry_is_accepted():
     item = parse(TOPIC, message())
-    assert isinstance(item, Telemetry)
-    assert len(item.row()) == 24
+    assert isinstance(item, Row)
+    assert None not in channels(item).values()
+
+
+@pytest.mark.parametrize("bad", ["NaN", "null", '"hot"', "1e99", "true"])
+def test_one_broken_reading_does_not_cost_the_others(bad):
+    raw = message().replace(b'"payload_kg": ', f'"payload_kg": {bad}, "x": '.encode())
+    stored = channels(parse(TOPIC, raw))
+    assert stored.pop("payload_kg") is None
+    assert None not in stored.values()
+
+
+def test_impossible_readings_are_stored_as_missing_and_named():
+    m = json.loads(message())
+    m["channels"]["battery_temp_c"] = 5000
+    item = parse(TOPIC, json.dumps(m).encode())
+    assert item.row()[5] == ["battery_temp_c"]
+    assert channels(item)["battery_temp_c"] is None
 
 
 @pytest.mark.parametrize(
@@ -42,10 +66,12 @@ def test_valid_telemetry_is_accepted():
         (TOPIC, b"not json"),
         (TOPIC, b"[]"),
         (TOPIC, message(robot="PB-02")),  # pretends to be another robot
-        (TOPIC, message(channels={"payload_kg": 1.0})),  # incomplete
+        (TOPIC, message(channels={"unknown": 1.0})),
+        (TOPIC, message(age_h={"fan": 1.0})),  # the other parts are missing
+        (TOPIC, message(v=1)),
+        (TOPIC, message(ts=(datetime.now(UTC) + timedelta(hours=1)).isoformat())),
         (TOPIC, message(robot="x'; DROP TABLE robots; --")),
         (TOPIC, message(hour=-1)),
-        (TOPIC, message().replace(b'"payload_kg": ', b'"payload_kg": NaN, "x": ')),
         (TOPIC, message(pad="x" * 9000)),
         ("pharmabot/v1/PB-01/other", message()),
     ],
@@ -69,6 +95,9 @@ def test_events_only_name_known_components():
         ("/api/models/1/promote", {}),
         ("/api/training", {"model": "lstm"}),
         ("/api/load-test", {}),
+        ("/api/models/prognosis/rollback", {}),
+        ("/api/work-orders", {"robot_id": "PB-01", "component": "fan"}),
+        ("/api/work-orders/1/start", {}),
     ],
 )
 def test_every_action_needs_a_session(client, path, body):
@@ -105,8 +134,32 @@ def test_alert_levels():
 
 
 def test_gate_blocks_worse_models():
-    champion = {"mae_last30d_h": 70, "risk_pr_auc": 0.94}
-    assert passes("prognosis", {"mae_last30d_h": 70.5, "risk_pr_auc": 0.94}, champion)[0]
-    assert not passes("prognosis", {"mae_last30d_h": 80, "risk_pr_auc": 0.95}, champion)[0]
-    assert not passes("prognosis", {"mae_last30d_h": 60, "risk_pr_auc": 0.80}, champion)[0]
+    champion = {
+        "mae_last30d_h": 70,
+        "risk_pr_auc": 0.94,
+        "brier": 0.012,
+        "interval_coverage_last30d": 0.8,
+    }
+
+    def verdict(**changes):
+        return passes("prognosis", champion | changes, champion)[0]
+
+    assert verdict(mae_last30d_h=70.5)
+    assert not verdict(mae_last30d_h=80)
+    assert not verdict(risk_pr_auc=0.80)
+    assert not verdict(brier=0.02)
+    assert not verdict(interval_coverage_last30d=0.6)
     assert passes("prognosis", champion, None)[0]
+
+
+def test_reading_the_audit_log_needs_a_session(client):
+    assert client.get("/api/audit").status_code == 401
+    assert client.put("/api/spare-parts/fan", json={"stock": 3}).status_code == 401
+
+
+def test_guessing_clients_are_forgotten(client, monkeypatch):
+    monkeypatch.setattr(security, "MAX_CLIENTS", 3)
+    for k in range(5):
+        security._attempts[f"old-{k}"].append(-1000.0)
+    client.post("/api/session", json={"password": "guess"})
+    assert len(security._attempts) == 1

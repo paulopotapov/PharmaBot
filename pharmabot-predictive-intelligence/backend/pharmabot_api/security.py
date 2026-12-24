@@ -17,6 +17,7 @@ from .settings import settings
 _FALLBACK_SECRET = secrets.token_hex(32)  # sessions end with the process if none is configured
 _attempts: dict[str, deque[float]] = defaultdict(deque)
 MAX_ATTEMPTS, PER_SECONDS = 5, 60
+MAX_CLIENTS = 10_000
 
 
 def _sign(body: str) -> str:
@@ -29,7 +30,11 @@ def login(password: str, client: str) -> str:
     expected = settings().operator_password
     if not expected:
         raise HTTPException(503, "Operator actions are disabled: OPERATOR_PASSWORD is not set")
-    now, tries = time.monotonic(), _attempts[client]
+    now = time.monotonic()
+    if len(_attempts) > MAX_CLIENTS:  # forget clients whose last attempt is long ago
+        for old in [c for c, t in _attempts.items() if not t or now - t[-1] > PER_SECONDS]:
+            del _attempts[old]
+    tries = _attempts[client]
     while tries and now - tries[0] > PER_SECONDS:
         tries.popleft()
     if len(tries) >= MAX_ATTEMPTS:

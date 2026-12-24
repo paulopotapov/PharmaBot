@@ -1,0 +1,147 @@
+{
+ "payload_kg": {
+  "field": "",
+  "scale": 1,
+  "offset": 0
+ },
+ "speed_mps": {
+  "field": "",
+  "scale": 1,
+  "offset": 0
+ },
+ "distance_km": {
+  "field": "",
+  "scale": 1,
+  "offset": 0
+ },
+ "ambient_c": {
+  "field": "",
+  "scale": 1,
+  "offset": 0
+ },
+ "battery_soc": {
+  "field": "",
+  "scale": 1,
+  "offset": 0
+ },
+ "battery_soh_pct": {
+  "field": "",
+  "scale": 1,
+  "offset": 0
+ },
+ "battery_sag_v": {
+  "field": "",
+  "scale": 1,
+  "offset": 0
+ },
+ "battery_current_a": {
+  "field": "",
+  "scale": 1,
+  "offset": 0
+ },
+ "battery_temp_c": {
+  "field": "",
+  "scale": 1,
+  "offset": 0
+ },
+ "battery_res_mohm": {
+  "field": "",
+  "scale": 1,
+  "offset": 0
+ },
+ "motor_left_current_a": {
+  "field": "",
+  "scale": 1,
+  "offset": 0
+ },
+ "motor_left_temp_c": {
+  "field": "",
+  "scale": 1,
+  "offset": 0
+ },
+ "motor_left_vib_mms": {
+  "field": "",
+  "scale": 1,
+  "offset": 0
+ },
+ "motor_right_current_a": {
+  "field": "",
+  "scale": 1,
+  "offset": 0
+ },
+ "motor_right_temp_c": {
+  "field": "",
+  "scale": 1,
+  "offset": 0
+ },
+ "motor_right_vib_mms": {
+  "field": "",
+  "scale": 1,
+  "offset": 0
+ },
+ "caster_vib_mms": {
+  "field": "",
+  "scale": 1,
+  "offset": 0
+ },
+ "caster_impact_g": {
+  "field": "",
+  "scale": 1,
+  "offset": 0
+ },
+ "lidar_jitter_pct": {
+  "field": "",
+  "scale": 1,
+  "offset": 0
+ },
+ "lidar_temp_c": {
+  "field": "",
+  "scale": 1,
+  "offset": 0
+ },
+ "lidar_signal_pct": {
+  "field": "",
+  "scale": 1,
+  "offset": 0
+ },
+ "fan_rpm": {
+  "field": "",
+  "scale": 1,
+  "offset": 0
+ },
+ "fan_duty_pct": {
+  "field": "",
+  "scale": 1,
+  "offset": 0
+ },
+ "ctrl_temp_c": {
+  "field": "",
+  "scale": 1,
+  "offset": 0
+ },
+ "ctrl_faults_ph": {
+  "field": "",
+  "scale": 1,
+  "offset": 0
+ },
+ "ctrl_comm_err_pct": {
+  "field": "",
+  "scale": 1,
+  "offset": 0
+ },
+ "cpu_temp_c": {
+  "field": "",
+  "scale": 1,
+  "offset": 0
+ },
+ "cpu_load_pct": {
+  "field": "",
+  "scale": 1,
+  "offset": 0
+ },
+ "mem_used_pct": {
+  "field": "",
+  "scale": 1,
+  "offset": 0
+ }
+}

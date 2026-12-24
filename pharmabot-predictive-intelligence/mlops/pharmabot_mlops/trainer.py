@@ -10,22 +10,20 @@ import os
 import signal
 import threading
 import time
+from dataclasses import replace
 
-import numpy as np
 import onnxruntime as ort
 import psycopg
 import torch
 from pharmabot_api.heartbeat import Heartbeat
 from pharmabot_api.settings import settings
 from pharmabot_ml import dataset as ds
-from pharmabot_ml.combine import run
-from pharmabot_ml.evaluate import anomaly_metrics, prognosis_metrics
 from pharmabot_ml.registry import anomaly_record, prognosis_record
 from pharmabot_ml.train import (
     Data,
     TrainConfig,
-    anomaly_windows,
-    predict,
+    score_anomaly_history,
+    score_history,
     train_anomaly,
     train_prognosis,
 )
@@ -37,44 +35,10 @@ from .tracking import log_run
 ort.disable_telemetry_events()
 log = logging.getLogger("trainer")
 STALE = "3 minutes"
-EVAL_ROBOTS, EVAL_HOURS, EVAL_SEED = 40, 4000, 777
 
 
-class EvalFleet:
-    """Robots that no training job ever sees, because their simulator seed is different."""
-
-    def __init__(self) -> None:
-        self.h = ds.simulate(EVAL_ROBOTS, EVAL_HOURS, EVAL_SEED)
-        self.split = ds.windows(self.h, np.arange(EVAL_ROBOTS), 12)
-
-    def score(self, model: torch.nn.Module, norm: ds.Normaliser) -> dict:
-        view = Data.__new__(Data)
-        view.h, view.x = self.h, norm.features(self.h.channels, self.h.age_h)
-        rul, risk = predict(model, view, self.split)
-        return prognosis_metrics(rul, risk, *ds.labels(self.h, self.split))
-
-
-def score_onnx(fleet: EvalFleet, blob: bytes, meta: dict) -> dict:
-    """Score the champion as it is deployed."""
-    n = meta["normaliser"]
-    norm = ds.Normaliser(np.array(n["mean"]), np.array(n["std"]))
-    x = norm.features(fleet.h.channels, fleet.h.age_h)
-    rul, risk = run(blob, ds.gather(x, fleet.split))
-    return prognosis_metrics(
-        np.clip(rul * ds.RUL_CAP_H, 0, ds.RUL_CAP_H), risk, *ds.labels(fleet.h, fleet.split)
-    )
-
-
-def score_anomaly_champion(data: Data, blob: bytes, meta: dict) -> dict:
-    """Champion on the new model's own test robots, so both are judged on the same windows."""
-    n = meta["normaliser"]
-    windows, fault = anomaly_windows(data, data.test_r, 5)
-    raw = windows * data.norm.std + data.norm.mean
-    x = ((raw - np.array(n["mean"])) / np.array(n["std"])).astype(np.float32)
-    session = ort.InferenceSession(blob, providers=["CPUExecutionProvider"])
-    (residual,) = session.run(None, {"window": x})
-    score = (residual / np.array(meta["channel_scale"])).max(1)
-    return anomaly_metrics(score, fault >= 0, meta["threshold"])
+EVAL = replace(ds.BASE, name="gate", robots=40, hours=4000, seed=777)
+FAULTY = replace(EVAL, name="gate_faults", config=ds.FleetConfig(fault_rate_per_h=1 / 300))
 
 
 class Trainer:
@@ -127,19 +91,16 @@ class Trainer:
                 learning_rate=config["learning_rate"],
                 seed=config["seed"],
             )
-            result = train_prognosis(cfg, data, progress)
-            record = prognosis_record(result, data)
+            record = prognosis_record(train_prognosis(cfg, data, progress), data)
         say("Comparing with the champion")
         champion = conn.execute(
             "SELECT onnx, meta FROM model_versions WHERE task = %s AND stage = 'champion'", (task,)
         ).fetchone()
-        if task == "prognosis":
-            fleet = EvalFleet()
-            new = record["metrics"]["shared_eval"] = fleet.score(result["model"], data.norm)
-            old = score_onnx(fleet, *champion) if champion else None
-        else:
-            new = record["metrics"]["test"]
-            old = score_anomaly_champion(data, *champion) if champion else None
+        # robots that no training job ever sees, because their simulator seed is different
+        fleet = ds.simulate(EVAL if task == "prognosis" else FAULTY)
+        score = score_history if task == "prognosis" else score_anomaly_history
+        new = record["metrics"]["shared_eval"] = score(record["onnx"], record["meta"], fleet)
+        old = score(*champion, fleet) if champion else None
         ok, reason = passes(task, new, old)
         record["meta"]["gate"] = {"passed": ok, "reason": reason, "champion": old}
         run_id = log_run(record, config)

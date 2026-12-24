@@ -11,7 +11,6 @@ import logging
 import signal
 import threading
 import time
-from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 from itertools import groupby
@@ -19,28 +18,42 @@ from itertools import groupby
 import numpy as np
 import onnxruntime as ort
 import psycopg
-from pharmabot_sim.spec import (
-    CHANNEL_KEYS,
-    CHANNELS,
-    COMPONENT_KEYS,
-    COMPONENTS,
-    RUL_CAP_H,
-    WINDOW,
+from pharmabot_features.outputs import Prognosis, interpret, relative_residual
+from pharmabot_features.pipeline import (
+    WARMUP,
+    Normaliser,
+    clean,
+    fill_window,
+    impossible,
+    to_grid,
 )
+from pharmabot_sim.spec import CHANNEL_KEYS, CHANNELS, COMPONENT_KEYS, COMPONENTS, WINDOW
+from prometheus_client import Counter, Gauge, Histogram
+from psycopg.types.json import Jsonb
 
+from . import drift
+from .explain import shapley
 from .heartbeat import Heartbeat
 from .levels import wear_level
+from .observability import serve_metrics, start_tracing
 from .settings import settings
 
 ort.disable_telemetry_events()
 log = logging.getLogger("inference")
 CATCH_UP = 400  # most samples predicted per robot in one go
 CLAIM = 64  # robots per transaction
+EXPLAIN_EVERY = 60.0  # seconds between two explanations of the same part
+DRIFT_EVERY = 60.0
+LOW_DATA = 0.8  # below this share of real readings the sensor needs a look
 STREAK = 3  # consecutive samples needed before an alert opens
 
 COMPONENT_OF_CHANNEL = {ch: c.key for c in COMPONENTS for ch in c.channels}
+OWN_CHANNELS = [[CHANNEL_KEYS.index(ch) for ch in c.channels] for c in COMPONENTS]
 CHANNEL_LABEL = {c.key: c.label for c in CHANNELS}
 LABEL = {c.key: c.label for c in COMPONENTS}
+SCORED = Counter("pharmabot_inference_samples_total", "Samples scored")
+SECONDS = Histogram("pharmabot_inference_batch_seconds", "Time to score and store one batch")
+LAG = Gauge("pharmabot_inference_lag_seconds", "Age of the oldest sample without a prediction")
 
 
 @dataclass
@@ -57,52 +70,81 @@ class Model:
             model_id, ort.InferenceSession(blob, opt, providers=["CPUExecutionProvider"]), meta
         )
 
-    def normalise(self, channels: np.ndarray) -> np.ndarray:
-        n = self.meta["normaliser"]
-        return ((channels - np.array(n["mean"])) / np.array(n["std"])).astype(np.float32)
+    @property
+    def normaliser(self) -> Normaliser:
+        return Normaliser.from_json(self.meta["normaliser"])
+
+    def predict(self, x: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        return tuple(self.session.run(None, {"window": x}))
 
 
 @dataclass
-class Prognosis:
-    rul: np.ndarray
-    low: np.ndarray
-    high: np.ndarray
-    risk: np.ndarray
+class Windows:
+    """Everything the models need for the windows of one robot, one entry per window."""
+
+    prognosis: np.ndarray  # (n, WINDOW, features)
+    signals: np.ndarray  # (n, WINDOW, channels), NaN where unknown
+    steady: np.ndarray  # (n,) no repair inside the window
+    data_share: np.ndarray  # (n, components) share of real readings of the part's own channels
 
 
-def make_windows(a: np.ndarray) -> np.ndarray:
-    """(time, features) -> (time - WINDOW + 1, WINDOW, features)"""
-    return np.lib.stride_tricks.sliding_window_view(a, WINDOW, axis=0).transpose(0, 2, 1)
+def history_windows(
+    hours: np.ndarray,
+    channels: np.ndarray,
+    age_h: np.ndarray,
+    in_service: np.ndarray,
+    ends: np.ndarray,
+    prognosis: Normaliser,
+    anomaly: Normaliser,
+) -> tuple[Windows, np.ndarray]:
+    """Windows ending at the rows `ends` of one robot's history, sorted by time.
+
+    Returns the windows and which of `ends` they belong to; an end without enough hours before
+    it has none. The features come from the same code as in training.
+    """
+    jump = np.diff(hours)
+    # a counter that went back or a very long silence starts a new history
+    breaks = np.nonzero((jump < 0) | (jump > WINDOW + WARMUP))[0] + 1
+    first = breaks[-1] if len(breaks) else 0
+    use = np.nonzero(ends >= first)[0]
+    part = slice(first, None)
+    grid, ch, age, service = to_grid(hours[part], channels[part], age_h[part], in_service[part])
+    at = hours[ends[use]] - grid[0]
+    enough = at >= WINDOW - 1
+    use, at = use[enough], at[enough]
+    index = at[:, None] + np.arange(-WINDOW + 1, 1)
+    c = clean(ch, axis=0)
+    real = ~np.isnan(ch) & ~impossible(ch)
+    share = np.stack([real[:, k].mean(1) for k in OWN_CHANNELS], 1)
+    return Windows(
+        prognosis.features(c, age)[index],
+        anomaly.signals(c)[index],
+        service[index].all(1),
+        share[index].mean(1),
+    ), use
 
 
-def prognose(model: Model, channels: np.ndarray, age_h: np.ndarray) -> Prognosis:
-    age = age_h / model.meta["normaliser"]["age_scale_h"]
-    x = np.concatenate([model.normalise(channels), age], -1).astype(np.float32)
-    rul, risk = model.session.run(None, {"window": x})
-    rul = np.clip(rul * RUL_CAP_H, 0, RUL_CAP_H)
-    iv = model.meta["intervals"]
-    b = np.clip(np.digitize(rul, iv["edges"]) - 1, 0, len(iv["low"]) - 1)
-    low = np.clip(rul + np.array(iv["low"])[b], 0, RUL_CAP_H)
-    high = np.clip(rul + np.array(iv["high"])[b], 0, RUL_CAP_H)
-    return Prognosis(rul, np.minimum(low, rul), np.maximum(high, rul), risk)
-
-
-def anomaly_scores(model: Model, channels: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+def anomaly_scores(model: Model, signals: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """Score per window (1.0 = alarm threshold) and the index of the channel that drives it."""
-    (residual,) = model.session.run(None, {"window": model.normalise(channels)})
-    relative = residual / np.array(model.meta["channel_scale"]) / model.meta["threshold"]
+    x, complete = fill_window(signals)
+    (residual,) = model.session.run(None, {"window": x})
+    relative = relative_residual(residual, complete, model.meta)
     return relative.max(1), relative.argmax(1)
 
 
 @dataclass
-class Job:
-    robot: str
-    rows: list[tuple]  # robot, time, in_service, age_h, then the channels
-    ends: np.ndarray  # index of the last row of every window to predict
+class Prediction:
+    """Results for every new sample of the claimed robots."""
 
-    def windows(self, pick: Callable[[tuple], tuple]) -> np.ndarray:
-        values = np.array([pick(r) for r in self.rows], np.float32)
-        return make_windows(values)[self.ends - (WINDOW - 1)]
+    robot: list[str]
+    time: list[datetime]
+    age_h: np.ndarray
+    p: Prognosis
+    data_share: np.ndarray
+    steady: np.ndarray
+    score: np.ndarray
+    channel: np.ndarray
+    window: np.ndarray
 
 
 HISTORY = f"""
@@ -110,7 +152,7 @@ SELECT c.robot, h.* FROM
   unnest(%s::text[], %s::timestamptz[], %s::timestamptz[], %s::boolean[])
     AS c(robot, since, until, is_load)
   CROSS JOIN LATERAL (
-    SELECT time, in_service, age_h, {", ".join(CHANNEL_KEYS)} FROM telemetry t
+    SELECT time, in_service, hour, age_h, {", ".join(CHANNEL_KEYS)} FROM telemetry t
     WHERE t.robot_id = c.robot AND t.time <= c.until ORDER BY t.time DESC
     LIMIT CASE WHEN c.is_load THEN 1 ELSE least(%s, (
       SELECT count(*) FROM telemetry n
@@ -126,7 +168,8 @@ class Inference:
         self.stop = threading.Event()
         self.beat = Heartbeat(self.cfg.database_url, "inference")
         self.models: dict[str, Model] = {}
-        self.checked = self.measured = 0.0
+        self.checked = self.measured = self.drift_checked = 0.0
+        self.explained: dict[tuple[str, str], float] = {}
 
     def refresh_models(self, conn: psycopg.Connection) -> None:
         if time.monotonic() - self.checked < 5 and self.models:
@@ -154,6 +197,10 @@ class Inference:
             "AND r.last_telemetry > now() - INTERVAL '30 seconds' AND c.predicted_until > 'epoch'"
         ).fetchone()
         self.beat.lag = float(lag or 0)
+        LAG.set(self.beat.lag)
+        if "prognosis" in self.models and time.monotonic() - self.drift_checked > DRIFT_EVERY:
+            self.drift_checked = time.monotonic()
+            drift.check(conn, self.models["prognosis"].meta["reference"])
 
     def cycle(self, conn: psycopg.Connection) -> int:
         """Claim and process one batch of robots; returns how many samples were predicted."""
@@ -170,7 +217,9 @@ class Inference:
             ).fetchall()
             if not claimed:
                 return 0
-            done = self.predict(conn, claimed)
+            with SECONDS.time():
+                done = self.predict(conn, claimed)
+            SCORED.inc(done)
             with conn.cursor() as cur:
                 cur.executemany(
                     "UPDATE prediction_cursor SET predicted_until = %s WHERE robot_id = %s",
@@ -186,113 +235,130 @@ class Inference:
         # the window before the first new sample, plus the new samples; load-test robots skip
         # straight to their newest sample
         rows = conn.execute(
-            HISTORY, (list(robots), list(since), list(until), list(is_load), CATCH_UP, WINDOW)
+            HISTORY,
+            (list(robots), list(since), list(until), list(is_load), CATCH_UP, WINDOW + WARMUP),
         ).fetchall()
-        jobs: list[Job] = []
+        prognosis, anomaly = self.models["prognosis"], self.models["anomaly"]
+        norms = prognosis.normaliser, anomaly.normaliser
+        seen = dict(zip(robots, since, strict=True))
+        found: list[Windows] = []
+        names, times, ages = [], [], []
         start = 0
         for robot, group in groupby(rows, key=lambda r: r[0]):
             n = len(list(group))
             chunk, start = rows[start : start + n], start + n
-            seen = dict(zip(robots, since, strict=True))[robot]
-            ends = [i for i in range(WINDOW - 1, n) if chunk[i][1] > seen and chunk[i][2]]
-            if ends:
-                jobs.append(Job(robot, chunk, np.array(ends)))
-        if not jobs:
+            ends = np.array([i for i in range(n) if chunk[i][1] > seen[robot] and chunk[i][2]], int)
+            if not len(ends):
+                continue
+            hours = np.array([r[3] for r in chunk])
+            channels = np.array([r[5:] for r in chunk], np.float32)
+            age = np.array([r[4] for r in chunk], np.float32)
+            service = np.array([r[2] for r in chunk])
+            w, used = history_windows(hours, channels, age, service, ends, *norms)
+            if len(used):
+                found.append(w)
+                names += [robot] * len(used)
+                times += [chunk[i][1] for i in ends[used]]
+                ages.append(age[ends[used]])
+        if not found:
             return 0
-
-        channels = np.concatenate([j.windows(lambda r: r[4:]) for j in jobs])
-        age = np.concatenate([j.windows(lambda r: r[3]) for j in jobs])
-        # a repair inside the window shifts the robot's own baseline, so no anomaly score then
-        steady = np.concatenate([j.windows(lambda r: (r[2],))[:, :, 0].all(1) for j in jobs])
-        p = prognose(self.models["prognosis"], channels, age)
-        score, channel = np.zeros(len(age)), np.zeros(len(age), int)
+        window = np.concatenate([w.prognosis for w in found])
+        steady = np.concatenate([w.steady for w in found])
+        p = interpret(*prognosis.predict(window), prognosis.meta)
+        score, channel = np.zeros(len(names)), np.zeros(len(names), int)
         if steady.any():
-            score[steady], channel[steady] = anomaly_scores(
-                self.models["anomaly"], channels[steady]
-            )
-        owner = [(j, j.rows[i]) for j in jobs for i in j.ends]
-        self.write(conn, owner, p, score, channel, steady)
-
+            # a repair inside the window shifts the robot's own baseline, so no score then
+            signals = np.concatenate([w.signals for w in found])[steady]
+            score[steady], channel[steady] = anomaly_scores(anomaly, signals)
+        share = np.concatenate([w.data_share for w in found])
+        out = Prediction(
+            names, times, np.concatenate(ages), p, share, steady, score, channel, window
+        )
+        latest = {robot: k for k, robot in enumerate(names)}
         load = dict(zip(robots, is_load, strict=True))
-        for j in jobs:
-            if not load[j.robot]:
-                last = max(k for k, (o, _) in enumerate(owner) if o is j)
-                self.update_alerts(conn, j.robot, owner[last][1][1], channel[last])
-        return len(owner)
+        shown = {robot: k for robot, k in latest.items() if not load[robot]}
+        self.write(conn, out, shown)
+        for robot, k in shown.items():
+            self.update_alerts(conn, robot, times[k], channel[k], share[k])
+            self.explain(conn, out, robot, k)
+        return len(names)
 
-    def write(
-        self,
-        conn: psycopg.Connection,
-        owner: list[tuple[Job, tuple]],
-        p: Prognosis,
-        score: np.ndarray,
-        channel: np.ndarray,
-        steady: np.ndarray,
-    ) -> None:
+    def explain(self, conn: psycopg.Connection, out: Prediction, robot: str, k: int) -> None:
+        """Explanations cost a few hundred model calls, so only parts at risk get one, and each
+        at most once in a while."""
+        model = self.models["prognosis"]
+        for c, comp in enumerate(COMPONENT_KEYS):
+            rul, risk = float(out.p.rul[k, c]), float(out.p.risk[k, c])
+            last = self.explained.get((robot, comp), 0.0)
+            if not wear_level(rul, risk) or time.monotonic() - last < EXPLAIN_EVERY:
+                continue
+            self.explained[robot, comp] = time.monotonic()
+            healthy = np.array(model.meta["reference"]["healthy"], np.float32)
+            e = shapley(lambda x: model.predict(x)[0], out.window[k], healthy, comp)
+            conn.execute(
+                "INSERT INTO explanations (robot_id, component, time, healthy_h, rul_h, parts, "
+                "model_id) VALUES (%s, %s, %s, %s, %s, %s, %s) ON CONFLICT (robot_id, component) "
+                "DO UPDATE SET time = excluded.time, healthy_h = excluded.healthy_h, "
+                "rul_h = excluded.rul_h, parts = excluded.parts, model_id = excluded.model_id",
+                (robot, comp, out.time[k], e.healthy_h, e.rul_h, Jsonb(e.hours), model.id),
+            )
+
+    def write(self, conn: psycopg.Connection, out: Prediction, shown: dict[str, int]) -> None:
         # Plain COPY is safe: the cursor row is locked and moves in the same transaction, so a
         # sample is never written twice.
         prognosis_id, anomaly_id = self.models["prognosis"].id, self.models["anomaly"].id
-        latest: dict[str, int] = {}
+        values = np.stack([out.p.rul, out.p.low, out.p.high, out.p.risk], -1).tolist()
         with conn.cursor() as cur:
             with cur.copy(
                 "COPY predictions (time, robot_id, component, rul_h, rul_low_h, "
                 "rul_high_h, risk, model_id) FROM STDIN"
             ) as copy:
-                for k, (job, row) in enumerate(owner):
-                    latest[job.robot] = k
+                for k, robot in enumerate(out.robot):
                     for c, comp in enumerate(COMPONENT_KEYS):
-                        copy.write_row(
-                            (
-                                row[1],
-                                job.robot,
-                                comp,
-                                float(p.rul[k, c]),
-                                float(p.low[k, c]),
-                                float(p.high[k, c]),
-                                float(p.risk[k, c]),
-                                prognosis_id,
-                            )
-                        )
+                        copy.write_row((out.time[k], robot, comp, *values[k][c], prognosis_id))
             with cur.copy(
                 "COPY anomalies (time, robot_id, score, channel, model_id) FROM STDIN"
             ) as copy:
-                for k, (job, row) in enumerate(owner):
-                    if steady[k]:
-                        copy.write_row(
-                            (
-                                row[1],
-                                job.robot,
-                                float(score[k]),
-                                CHANNEL_KEYS[channel[k]],
-                                anomaly_id,
-                            )
-                        )
+                for k in np.nonzero(out.steady)[0]:
+                    name = CHANNEL_KEYS[out.channel[k]]
+                    copy.write_row(
+                        (out.time[k], out.robot[k], float(out.score[k]), name, anomaly_id)
+                    )
             cur.executemany(
                 "INSERT INTO component_state (robot_id, component, time, rul_h, rul_low_h, "
-                "rul_high_h, risk, age_h) VALUES (%s, %s, %s, %s, %s, %s, %s, %s) "
+                "rul_high_h, risk, age_h, data_share) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s) "
                 "ON CONFLICT (robot_id, component) DO UPDATE SET time = excluded.time, "
                 "rul_h = excluded.rul_h, rul_low_h = excluded.rul_low_h, "
-                "rul_high_h = excluded.rul_high_h, risk = excluded.risk, age_h = excluded.age_h",
+                "rul_high_h = excluded.rul_high_h, risk = excluded.risk, age_h = excluded.age_h, "
+                "data_share = excluded.data_share",
                 [
                     (
                         robot,
                         comp,
-                        owner[k][1][1],
-                        float(p.rul[k, c]),
-                        float(p.low[k, c]),
-                        float(p.high[k, c]),
-                        float(p.risk[k, c]),
-                        float(owner[k][1][3][c]),
+                        out.time[k],
+                        *values[k][c],
+                        float(out.age_h[k, c]),
+                        float(out.data_share[k, c]),
                     )
-                    for robot, k in latest.items()
-                    if not robot.startswith("LOAD-")
+                    for robot, k in shown.items()
                     for c, comp in enumerate(COMPONENT_KEYS)
                 ],
             )
 
     def update_alerts(
-        self, conn: psycopg.Connection, robot: str, now: datetime, channel: int
+        self,
+        conn: psycopg.Connection,
+        robot: str,
+        now: datetime,
+        channel: int,
+        data_share: np.ndarray,
     ) -> None:
+        for comp, share in zip(COMPONENT_KEYS, data_share, strict=True):
+            if share < LOW_DATA:
+                text = f"{LABEL[comp]}: {100 * (1 - share):.0f}% of the readings are missing"
+                self.open_alert(conn, robot, comp, "sensor", "warning", now, text)
+            elif share > 0.95:
+                self.resolve(conn, robot, comp, "sensor", now)
         recent = conn.execute(
             "SELECT component, array_agg(rul_h ORDER BY time DESC), "
             "array_agg(risk ORDER BY time DESC)"
@@ -370,6 +436,7 @@ class Inference:
 
     def run(self) -> None:
         self.beat.start()
+        serve_metrics()
         conn = None
         while not self.stop.is_set():
             try:
@@ -391,6 +458,7 @@ class Inference:
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
+    start_tracing("inference")
     svc = Inference()
     for sig in (signal.SIGTERM, signal.SIGINT):
         signal.signal(sig, lambda *_: svc.stop.set())

@@ -4,22 +4,38 @@ from __future__ import annotations
 
 import time
 from collections.abc import Callable
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 
 import numpy as np
 import torch
-from pharmabot_sim.spec import FAULT_KEYS, N_CHANNELS, N_COMPONENTS, RUL_CAP_H, WINDOW
+from pharmabot_features.outputs import Prognosis, interpret, relative_residual
+from pharmabot_features.pipeline import fill_window
+from pharmabot_sim.spec import COMPONENTS, FAULT_KEYS, N_COMPONENTS, RUL_CAP_H, WINDOW
+from scipy.optimize import minimize
 from sklearn.decomposition import PCA
-from sklearn.ensemble import HistGradientBoostingClassifier, HistGradientBoostingRegressor
+from sklearn.ensemble import (
+    HistGradientBoostingClassifier,
+    HistGradientBoostingRegressor,
+    IsolationForest,
+    RandomForestRegressor,
+)
 from sklearn.linear_model import Ridge
 from torch import nn
 
 from . import dataset as ds
 from .combine import run, trees_to_onnx
-from .evaluate import anomaly_metrics, apply_intervals, fit_intervals, prognosis_metrics
-from .models import PROGNOSIS_MODELS, Autoencoder
+from .evaluate import (
+    alarm_metrics,
+    anomaly_metrics,
+    fit_calibration,
+    fit_intervals,
+    prognosis_metrics,
+    reliability,
+)
+from .models import PROGNOSIS_MODELS, Autoencoder, SurvivalPrognosis, survival_loss
 
 Progress = Callable[[dict], None]
+Raw = tuple[np.ndarray, np.ndarray]  # remaining life as a share of the cap, uncalibrated risk
 
 
 @dataclass
@@ -32,6 +48,8 @@ class TrainConfig:
     batch_size: int = 512
     learning_rate: float = 2e-3
     physics_weight: float = 0.3
+    # windows close to a failure are rare and matter most
+    near_failure_weight: float = 1.5
     seed: int = 0
 
 
@@ -39,30 +57,52 @@ class Data:
     """Everything derived from one simulated fleet. The same config gives the same split."""
 
     def __init__(self, robots: int, hours: int, stride: int):
-        self.h = ds.simulate(robots, hours, seed=1234)
+        self.spec = replace(ds.TRAINING, robots=robots, hours=hours)
+        self.h = ds.simulate(self.spec)
         self.train_r, self.val_r, self.test_r = ds.split_robots(robots)
-        self.norm = ds.Normaliser.fit(self.h, self.train_r)
-        self.x = self.norm.features(self.h.channels, self.h.age_h)
+        cleaned = ds.cleaned(self.h)
+        self.norm = ds.Normaliser.fit(cleaned.channels[self.train_r])
+        self.x = self.norm.features(cleaned, self.h.age_h)
+        self.signals = self.norm.signals(cleaned)
         self.train = ds.windows(self.h, self.train_r, stride)
         self.val = ds.windows(self.h, self.val_r, stride)
         self.test = ds.windows(self.h, self.test_r, stride)
+        self.dataset = ds.describe(self.spec, self.h)
+        self.reference = self._reference(cleaned.channels)
+
+    def _reference(self, channels: np.ndarray) -> dict:
+        """What "normal" looks like: drift is measured against the histogram, explanations
+        against the average robot with nearly new parts."""
+        train = channels[self.train_r]
+        flat = train[self.h.in_service[self.train_r]]
+        edges = np.nanquantile(flat, np.linspace(0.1, 0.9, 9), axis=0)
+        bins = [np.digitize(c[~np.isnan(c)], e) for c, e in zip(flat.T, edges.T, strict=True)]
+        share = [np.bincount(b, minlength=10) / len(b) for b in bins]
+        fresh = (self.h.damage[self.train_r] < 0.25).all(-1) & self.h.in_service[self.train_r]
+        healthy = self.x[self.train_r][fresh].mean(0)
+        return {
+            "edges": edges.T.round(4).tolist(),
+            "share": np.round(share, 4).tolist(),
+            "healthy": healthy.round(4).tolist(),
+        }
 
 
-def predict(model: nn.Module, data: Data, split: ds.Split) -> tuple[np.ndarray, np.ndarray]:
+def predict(model: nn.Module, x: np.ndarray, split: ds.Split) -> Raw:
     model.eval()
-    x = torch.from_numpy(ds.gather(data.x, split))
+    out = []
     with torch.no_grad():
-        parts = [model(b) for b in x.split(4096)]
-    rul = torch.cat([p[0] for p in parts]).numpy() * RUL_CAP_H
-    risk = torch.sigmoid(torch.cat([p[1] for p in parts])).numpy()
-    return np.clip(rul, 0, RUL_CAP_H), risk
+        for i in range(0, len(split.hour), 4096):
+            part = ds.Split(split.robot[i : i + 4096], split.hour[i : i + 4096])
+            rul, logit = model(torch.from_numpy(ds.gather(x, part)))
+            out.append((rul.numpy(), torch.sigmoid(logit).numpy()))
+    return np.concatenate([o[0] for o in out]), np.concatenate([o[1] for o in out])
 
 
 def jitter(data: Data, stride: int, rng: np.random.Generator) -> ds.Split:
     """Shift every training window by less than one stride, so each epoch sees new windows."""
     s = data.train
     moved = np.minimum(s.hour + rng.integers(0, stride, len(s.hour)), data.h.rul_h.shape[1] - 1)
-    ok = data.h.in_service[s.robot, moved]
+    ok = data.h.in_service[s.robot, moved] & data.h.online[s.robot, moved]
     return ds.Split(s.robot, np.where(ok, moved, s.hour))
 
 
@@ -84,161 +124,260 @@ def train_prognosis(cfg: TrainConfig, data: Data, progress: Progress = lambda _:
     torch.manual_seed(cfg.seed)
     rng = np.random.default_rng(cfg.seed)
     model = PROGNOSIS_MODELS[cfg.model]()
-    use_physics = cfg.model == "lstm_physics"
-    val_rul, val_fails = ds.labels(data.h, data.val)
+    val = ds.labels(data.h, data.val)
     opt = torch.optim.AdamW(model.parameters(), cfg.learning_rate, weight_decay=1e-3)
     steps = cfg.epochs * -(-len(data.train.hour) // cfg.batch_size)
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, cfg.learning_rate, total_steps=steps)
-    huber, bce = nn.SmoothL1Loss(beta=0.1), nn.BCEWithLogitsLoss()
+    huber = nn.SmoothL1Loss(beta=0.1, reduction="none")
+    bce = nn.BCEWithLogitsLoss(reduction="none")
+
+    def loss_of(xb: torch.Tensor, s: ds.Split) -> torch.Tensor:
+        lab = ds.labels(data.h, s)
+        y = torch.from_numpy(lab.rul_h / RUL_CAP_H)
+        known, known_risk = torch.from_numpy(lab.known), torch.from_numpy(lab.known_risk)
+        if isinstance(model, SurvivalPrognosis):
+            failed = (known & (y < 1)).float()
+            return survival_loss(*model.parameters_of(xb), y, failed).mean()
+        rul, logit = model(xb)
+        weight = 1 + cfg.near_failure_weight * torch.exp(-y * RUL_CAP_H / 120)
+        # a part replaced early lived at least y: only a shorter estimate is an error
+        target = torch.where(known, y, torch.maximum(y, rul.detach()))
+        risk = bce(logit, torch.from_numpy(lab.fails)) * known_risk
+        loss = (weight * huber(rul, target)).mean() + 0.2 * risk.mean()
+        if cfg.model == "lstm_physics":
+            before, _ = model(torch.from_numpy(ds.gather(data.x, s, ds.PAIR_GAP)))
+            y_before = torch.from_numpy(data.h.rul_h[s.robot, s.hour - ds.PAIR_GAP] / RUL_CAP_H)
+            loss = loss + cfg.physics_weight * physics_loss(rul, before, y, y_before)
+        return loss
+
     curve, best, best_state, t0 = [], np.inf, None, time.time()
     for epoch in range(cfg.epochs):
         model.train()
         train = jitter(data, cfg.stride, rng)
-        rul, fails = ds.labels(data.h, train)
-        y, r = torch.from_numpy(rul / RUL_CAP_H), torch.from_numpy(fails)
-        total, order = 0.0, rng.permutation(len(y))
+        total, order = 0.0, rng.permutation(len(train.hour))
         for i in range(0, len(order), cfg.batch_size):
             idx = np.sort(order[i : i + cfg.batch_size])
             s = ds.Split(train.robot[idx], train.hour[idx])
-            p_rul, p_risk = model(torch.from_numpy(ds.gather(data.x, s)))
-            loss = huber(p_rul, y[idx]) + 0.2 * bce(p_risk, r[idx])
-            if use_physics:
-                before, _ = model(torch.from_numpy(ds.gather(data.x, s, ds.PAIR_GAP)))
-                y_before = torch.from_numpy(data.h.rul_h[s.robot, s.hour - ds.PAIR_GAP] / RUL_CAP_H)
-                loss = loss + cfg.physics_weight * physics_loss(p_rul, before, y[idx], y_before)
+            loss = loss_of(torch.from_numpy(ds.gather(data.x, s)), s)
             opt.zero_grad()
             loss.backward()
             nn.utils.clip_grad_norm_(model.parameters(), 1.0)
             opt.step()
             sched.step()
             total += loss.item() * len(idx)
-        v_rul, v_risk = predict(model, data, data.val)
-        m = prognosis_metrics(v_rul, v_risk, val_rul, val_fails)
+        rul = np.clip(predict(model, data.x, data.val)[0] * RUL_CAP_H, 0, RUL_CAP_H)
+        err, near = np.abs(rul - val.rul_h), val.known & (val.rul_h < RUL_CAP_H)
         point = {
             "epoch": epoch + 1,
-            "train_loss": total / len(y),
-            "val_mae_h": m["mae_h"],
-            "val_mae_last30d_h": m["mae_last30d_h"],
+            "train_loss": total / len(order),
+            "val_mae_h": float(err[val.known].mean()),
+            "val_mae_last30d_h": float(err[near].mean()),
         }
         curve.append(point)
         progress(point)
-        if m["mae_last30d_h"] < best:
-            best = m["mae_last30d_h"]
+        if point["val_mae_last30d_h"] < best:
+            best = point["val_mae_last30d_h"]
             best_state = {k: v.clone() for k, v in model.state_dict().items()}
     model.load_state_dict(best_state)
-    v_rul, v_risk = predict(model, data, data.val)
-    intervals = fit_intervals(v_rul, val_rul)
     return {
         "model": model,
         "config": asdict(cfg),
         "curve": curve,
-        "intervals": intervals,
-        "val": prognosis_metrics(v_rul, v_risk, val_rul, val_fails),
-        "test": test_report(*predict(model, data, data.test), data, intervals),
+        **assess(lambda s: predict(model, data.x, s), data),
         "train_seconds": time.time() - t0,
         "parameters": sum(p.numel() for p in model.parameters()),
     }
 
 
-def test_report(rul: np.ndarray, risk: np.ndarray, data: Data, intervals: dict | None) -> dict:
-    true, fails = ds.labels(data.h, data.test)
-    out = prognosis_metrics(rul, risk, true, fails)
-    if intervals:
-        low, high = apply_intervals(rul, intervals)
-        out["interval_coverage"] = float(((true >= low) & (true <= high)).mean())
-    pick = np.random.default_rng(0).permutation(np.argwhere(true < RUL_CAP_H))[:400]
-    out["scatter"] = [[round(float(true[i, c])), round(float(rul[i, c])), int(c)] for i, c in pick]
-    return out
-
-
-# --- classical baselines ----------------------------------------------------------------------
-def _baseline(data: Data, fit_predict: Callable) -> dict:
-    """`fit_predict(evaluated_split)` returns (rul, risk); report validation and test alike."""
-    v_true, v_fails = ds.labels(data.h, data.val)
-    (v_rul, v_risk), (t_rul, t_risk) = fit_predict([data.val, data.test])
-    intervals = fit_intervals(v_rul, v_true)
-    return {
-        "val": prognosis_metrics(v_rul, v_risk, v_true, v_fails),
-        "test": test_report(t_rul, t_risk, data, intervals),
-        "intervals": intervals,
+def assess(predictor: Callable[[ds.Split], Raw], data: Data) -> dict:
+    """Fits intervals and calibration on validation robots, then reports both splits."""
+    val, test = ds.labels(data.h, data.val), ds.labels(data.h, data.test)
+    v_raw, t_raw = predictor(data.val), predictor(data.test)
+    outputs = {
+        "intervals": fit_intervals(np.clip(v_raw[0] * RUL_CAP_H, 0, RUL_CAP_H), val),
+        "calibration": fit_calibration(v_raw[1], val),
     }
+    v, t = interpret(*v_raw, outputs), interpret(*t_raw, outputs)
+    report = prognosis_metrics(t, test)
+    near = np.argwhere(test.known & (test.rul_h < RUL_CAP_H))
+    pick = np.random.default_rng(0).permutation(near)[:400]
+    report["scatter"] = [
+        [round(float(test.rul_h[i, c])), round(float(t.rul[i, c])), int(c)] for i, c in pick
+    ]
+    report["reliability"] = reliability(t.risk[test.known_risk], test.fails[test.known_risk])
+    report["alarms"] = alarm_metrics(t.risk, test, data.test.robot, data.test.hour)
+    return {**outputs, "val": prognosis_metrics(v, val), "test": report}
 
 
 def score_graph(blob: bytes, data: Data) -> dict:
     """Metrics of a finished ONNX graph, computed exactly as it will be served."""
+    return assess(lambda s: run(blob, ds.gather(data.x, s)), data)
 
-    def one(split: ds.Split) -> tuple[np.ndarray, np.ndarray]:
-        rul, risk = run(blob, ds.gather(data.x, split))
-        return np.clip(rul * RUL_CAP_H, 0, RUL_CAP_H), risk
 
-    return _baseline(data, lambda splits: [one(s) for s in splits])
+def score_history(blob: bytes, meta: dict, h: ds.History, stride: int = 24) -> dict:
+    """A served model on another fleet, for robustness checks."""
+    x = ds.Normaliser.from_json(meta["normaliser"]).features(ds.cleaned(h), h.age_h)
+    s = ds.windows(h, np.arange(len(x)), stride)
+    p: Prognosis = interpret(*run(blob, ds.gather(x, s)), meta)
+    y = ds.labels(h, s)
+    return prognosis_metrics(p, y) | {"alarms": alarm_metrics(p.risk, y, s.robot, s.hour)}
+
+
+# --- classical models -------------------------------------------------------------------------
+def summaries(data: Data, split: ds.Split) -> np.ndarray:
+    parts = [
+        ds.summary(ds.gather(data.x, ds.Split(split.robot[i : i + 8192], split.hour[i : i + 8192])))
+        for i in range(0, len(split.hour), 8192)
+    ]
+    return np.concatenate(parts)
+
+
+def _score_from(rul: np.ndarray) -> Raw:
+    """Models without a risk output are ranked by remaining life; calibration does the rest."""
+    share = np.clip(rul / RUL_CAP_H, 0, 1)
+    return share, np.clip(1 - share, 1e-4, 1 - 1e-4)
 
 
 def baseline_age(data: Data) -> dict:
     """Scheduled maintenance: expected remaining life given only the component's age."""
-    rul, fails = ds.labels(data.h, data.train)
-    edges = np.arange(0, 9000, 100)
-    b = np.digitize(data.h.age_h[data.train.robot, data.train.hour], edges)
+    y = ds.labels(data.h, data.train)
+    width = 100
+    age = data.h.age_h[data.train.robot, data.train.hour] // width
+    table = np.empty((N_COMPONENTS, 400))
+    for c in range(N_COMPONENTS):
+        k = y.known[:, c]
+        bins = np.arange(int(age[k, c].max()) + 1)
+        mean = [y.rul_h[k, c][np.abs(age[k, c] - b) <= 1] for b in bins]
+        seen = np.array([m.mean() if len(m) else np.nan for m in mean])
+        last = np.maximum.accumulate(np.where(np.isnan(seen), 0, bins))
+        table[c] = seen[last][np.minimum(np.arange(400), len(bins) - 1)]
 
-    def one(split: ds.Split) -> tuple[np.ndarray, np.ndarray]:
-        tb = np.digitize(data.h.age_h[split.robot, split.hour], edges)
-        p_rul, p_risk = np.empty(tb.shape), np.empty(tb.shape)
-        for c in range(N_COMPONENTS):
-            for k in np.unique(tb[:, c]):
-                near = np.abs(b[:, c] - k)
-                m = near <= max(1, near.min())
-                at = tb[:, c] == k
-                p_rul[at, c], p_risk[at, c] = rul[m, c].mean(), fails[m, c].mean()
-        return p_rul, p_risk
+    def one(s: ds.Split) -> Raw:
+        b = np.minimum(data.h.age_h[s.robot, s.hour] // width, 399).astype(int)
+        return _score_from(table[np.arange(N_COMPONENTS), b])
 
-    return _baseline(data, lambda splits: [one(s) for s in splits])
+    return assess(one, data)
 
 
-def _summaries(data: Data, split: ds.Split) -> np.ndarray:
-    return ds.summary_features(ds.gather(data.x, split))
+def fit_weibull(age: np.ndarray, failed: np.ndarray) -> tuple[float, float]:
+    """Maximum likelihood shape and scale from complete and right-censored lives."""
+
+    def nll(q: np.ndarray) -> float:
+        k, lam = np.exp(q)
+        z = (age / lam) ** k
+        return float((z - failed * (np.log(k / lam) + (k - 1) * np.log(age / lam))).sum())
+
+    start = [np.log(2.0), np.log(age.sum() / max(failed.sum(), 1))]
+    k, lam = np.exp(minimize(nll, start, method="Nelder-Mead").x)
+    return float(k), float(lam)
+
+
+def component_lives(h: ds.History, robots: np.ndarray, c: int) -> tuple[np.ndarray, np.ndarray]:
+    """Every life seen in the histories: its length and whether it ended in a failure."""
+    age, failed = h.age_h[robots, :, c], h.rul_h[robots, :, c] == 0
+    ends = np.concatenate([age[:, 1:] < age[:, :-1], np.ones((len(age), 1), bool)], 1)
+    return np.maximum(age[ends], 1), failed[ends]
+
+
+def baseline_weibull(data: Data) -> dict:
+    """Reliability engineering without sensors: a lifetime distribution per component."""
+    fits = [fit_weibull(*component_lives(data.h, data.train_r, c)) for c in range(N_COMPONENTS)]
+    k, lam = np.array(fits).T
+
+    def one(s: ds.Split) -> Raw:
+        # median remaining life of a part that has already reached this age
+        base = (data.h.age_h[s.robot, s.hour] / lam) ** k
+        rul = lam * (base + np.log(2)) ** (1 / k) - data.h.age_h[s.robot, s.hour]
+        soon = ((data.h.age_h[s.robot, s.hour] + 168) / lam) ** k
+        return np.clip(rul / RUL_CAP_H, 0, 1), 1 - np.exp(base - soon)
+
+    params = {
+        c.key: {"shape": round(a, 3), "scale_h": round(b)}
+        for c, (a, b) in zip(COMPONENTS, fits, strict=True)
+    }
+    return assess(one, data) | {"params": params}
 
 
 def baseline_ridge(data: Data) -> dict:
-    model = Ridge(1.0).fit(_summaries(data, data.train), ds.labels(data.h, data.train)[0])
+    x, y = summaries(data, data.train), ds.labels(data.h, data.train)
+    fits = [
+        Ridge(1.0).fit(x[y.known[:, c]], y.rul_h[y.known[:, c], c]) for c in range(N_COMPONENTS)
+    ]
 
-    def one(split: ds.Split) -> tuple[np.ndarray, np.ndarray]:
-        p = np.clip(model.predict(_summaries(data, split)), 0, RUL_CAP_H)
-        return p, 1 - p / RUL_CAP_H
+    def one(s: ds.Split) -> Raw:
+        z = summaries(data, s)
+        return _score_from(np.column_stack([m.predict(z) for m in fits]))
 
-    return _baseline(data, lambda splits: [one(s) for s in splits])
+    return assess(one, data)
+
+
+def baseline_forest(data: Data) -> dict:
+    """Random forest. Accurate enough to compare with, too large to deploy."""
+    x, y = summaries(data, data.train)[::3], ds.labels(data.h, data.train)
+    fits = []
+    for c in range(N_COMPONENTS):
+        k = y.known[::3, c]
+        m = RandomForestRegressor(60, min_samples_leaf=8, max_features=0.33, random_state=0)
+        fits.append(m.fit(x[k], y.rul_h[::3, c][k]))
+
+    def one(s: ds.Split) -> Raw:
+        z = summaries(data, s)
+        return _score_from(np.column_stack([m.predict(z) for m in fits]))
+
+    return assess(one, data)
 
 
 def train_gbm(data: Data) -> dict:
     """Gradient boosting on window statistics, exported so that it can be deployed too."""
-    x = _summaries(data, data.train)
-    rul, fails = ds.labels(data.h, data.train)
+    t0 = time.time()
+    x, y = summaries(data, data.train), ds.labels(data.h, data.train)
+    weight = 1 + 1.5 * np.exp(-y.rul_h / 120)
     kw = {"max_iter": 200, "learning_rate": 0.08, "random_state": 0}
-    reg = [HistGradientBoostingRegressor(**kw).fit(x, rul[:, c]) for c in range(N_COMPONENTS)]
-    clf = [HistGradientBoostingClassifier(**kw).fit(x, fails[:, c]) for c in range(N_COMPONENTS)]
+    reg, clf = [], []
+    for c in range(N_COMPONENTS):
+        k, r = y.known[:, c], y.known_risk[:, c]
+        reg.append(HistGradientBoostingRegressor(**kw).fit(x[k], y.rul_h[k, c], weight[k, c]))
+        clf.append(HistGradientBoostingClassifier(**kw).fit(x[r], y.fails[r, c]))
     few = ds.Split(data.val.robot[::40], data.val.hour[::40])
     blob = trees_to_onnx(reg, clf, ds.gather(data.x, few))
-    return {"onnx": blob, **score_graph(blob, data)}
+    return {"onnx": blob, **score_graph(blob, data), "train_seconds": time.time() - t0}
 
 
-BASELINES = {"age": baseline_age, "ridge": baseline_ridge}
+BASELINES = {
+    "age": baseline_age,
+    "weibull": baseline_weibull,
+    "ridge": baseline_ridge,
+    "random_forest": baseline_forest,
+}
 
 
 # --- anomaly detection ------------------------------------------------------------------------
 FALSE_ALARM_TARGET = 0.005
 
 
-def anomaly_windows(data: Data, robots: np.ndarray, stride: int) -> tuple[np.ndarray, np.ndarray]:
-    """Windows plus fault id. Windows touching a repair or the edge of a fault are left out."""
-    x, fault = [], []
-    for r in robots:
-        for t in range(WINDOW, data.h.channels.shape[1], stride):
-            seen = data.h.fault[r, t - WINDOW + 1 : t + 1]
-            if not data.h.in_service[r, t - WINDOW + 1 : t + 1].all():
-                continue
-            if (seen[-Autoencoder.HOURS :] >= 0).all() or (seen < 0).all():
-                x.append(data.x[r, t - WINDOW + 1 : t + 1, :N_CHANNELS])
-                fault.append(seen[-1])
-    return np.stack(x), np.array(fault)
+@dataclass
+class AnomalySet:
+    x: np.ndarray  # (window, WINDOW, channel), gaps filled
+    complete: np.ndarray  # (window, channel)
+    fault: np.ndarray  # fault index or -1
+    broken: np.ndarray  # a sensor was misbehaving
+
+
+def anomaly_windows(
+    signals: np.ndarray, h: ds.History, robots: np.ndarray, stride: int
+) -> AnomalySet:
+    """Windows touching a repair or only the edge of a fault are left out."""
+    r, t = np.meshgrid(robots, np.arange(WINDOW, signals.shape[1], stride), indexing="ij")
+    r, t = r.ravel(), t.ravel()
+    at = t[:, None] + np.arange(-WINDOW + 1, 1)
+    fault = h.fault[r[:, None], at] >= 0
+    recent = fault[:, -Autoencoder.HOURS :]
+    keep = h.in_service[r[:, None], at].all(1) & h.online[r, t]
+    keep &= recent.all(1) | ~fault.any(1)
+    r, t, at = r[keep], t[keep], at[keep]
+    x, complete = fill_window(signals[r[:, None], at])
+    broken = (h.sensor_fault[r[:, None], at] >= 0).any(1)
+    return AnomalySet(x, complete, h.fault[r, t], broken)
 
 
 def recent_change(x: np.ndarray) -> np.ndarray:
@@ -252,10 +391,13 @@ def train_anomaly(
 ) -> dict:
     torch.manual_seed(seed)
     t0 = time.time()
-    x, f = anomaly_windows(data, data.train_r, 7)
-    xv, fv = anomaly_windows(data, data.val_r, 5)
-    xt, ft = anomaly_windows(data, data.test_r, 5)
-    x, xv = x[f < 0], xv[fv < 0]  # learns normal behaviour only, at every wear level
+    train = anomaly_windows(data.signals, data.h, data.train_r, 7)
+    val = anomaly_windows(data.signals, data.h, data.val_r, 5)
+    test = anomaly_windows(data.signals, data.h, data.test_r, 5)
+    # learns normal behaviour only, at every wear level
+    x = train.x[(train.fault < 0) & ~train.broken]
+    normal = (val.fault < 0) & ~val.broken
+    xv, cv = val.x[normal], val.complete[normal]
     model = Autoencoder()
     opt = torch.optim.AdamW(model.parameters(), 2e-3)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, epochs)
@@ -270,8 +412,8 @@ def train_anomaly(
             total += loss.item() * len(idx)
         sched.step()
         with torch.no_grad():
-            val = model(torch.from_numpy(xv)).mean().item()
-        curve.append({"epoch": epoch + 1, "train_loss": total / len(tx), "val_loss": val})
+            v = model(torch.from_numpy(xv)).mean().item()
+        curve.append({"epoch": epoch + 1, "train_loss": total / len(tx), "val_loss": v})
         progress(curve[-1])
 
     def residual(a: np.ndarray) -> np.ndarray:
@@ -284,24 +426,41 @@ def train_anomaly(
         rebuilt = pca.inverse_transform(pca.transform(flat))
         return ((rebuilt - flat) ** 2).reshape(change.shape).mean(1)
 
-    pca = PCA(12, random_state=0).fit(recent_change(x).reshape(len(x), -1))
+    def forest_features(a: np.ndarray) -> np.ndarray:
+        change = recent_change(a)
+        return np.concatenate([change.mean(1), np.abs(change).max(1)], 1)
+
+    pca = PCA(16, random_state=0).fit(recent_change(x).reshape(len(x), -1))
+    forest = IsolationForest(n_estimators=200, max_samples=2048, random_state=0).fit(
+        forest_features(x)
+    )
     methods = {
         "autoencoder": residual,
         "pca": pca_residual,
         "zscore": lambda a: recent_change(a).mean(1) ** 2,
+        # one score for the whole robot, so it cannot name the channel
+        "isolation_forest": lambda a: -forest.score_samples(forest_features(a))[:, None],
     }
+    usable = ~test.broken
+    is_fault = test.fault >= 0
     report = {}
     for name, fn in methods.items():
         rv = fn(xv)
         scale = np.quantile(rv, 0.99, 0) + 1e-9
-        threshold = float(np.quantile((rv / scale).max(1), 1 - FALSE_ALARM_TARGET))
-        score = (fn(xt) / scale).max(1)
-        report[name] = anomaly_metrics(score, ft >= 0, threshold)
+        seen = [cv, test.complete] if rv.shape[1] > 1 else [1, 1]
+        threshold = float(np.quantile((rv / scale * seen[0]).max(1), 1 - FALSE_ALARM_TARGET))
+        score = (fn(test.x) / scale * seen[1]).max(1)
+        report[name] = anomaly_metrics(score[usable], is_fault[usable], threshold)
         report[name]["recall_by_fault"] = {
             # a small fleet may not contain every fault
-            k: float((score[ft == i] > threshold).mean()) if (ft == i).any() else None
+            k: float((score[test.fault == i] > threshold).mean())
+            if (test.fault == i).any()
+            else None
             for i, k in enumerate(FAULT_KEYS)
         }
+        report[name]["alarms_on_broken_sensors"] = float(
+            (score[test.broken & ~is_fault] > threshold).mean()
+        )
         if name == "autoencoder":
             keep = {"channel_scale": scale.tolist(), "threshold": threshold}
     return {
@@ -309,8 +468,26 @@ def train_anomaly(
         "curve": curve,
         "report": report,
         **keep,
-        "test_windows": len(ft),
-        "test_fault_windows": int((ft >= 0).sum()),
+        "test_windows": int(usable.sum()),
+        "test_fault_windows": int((is_fault & usable).sum()),
         "parameters": sum(p.numel() for p in model.parameters()),
         "train_seconds": time.time() - t0,
     }
+
+
+def score_anomaly_history(blob: bytes, meta: dict, h: ds.History, stride: int = 5) -> dict:
+    """The served anomaly model on another fleet, including fault types it was never tuned on."""
+    import onnxruntime as ort
+
+    signals = ds.Normaliser.from_json(meta["normaliser"]).signals(ds.cleaned(h))
+    w = anomaly_windows(signals, h, np.arange(len(signals)), stride)
+    session = ort.InferenceSession(blob, providers=["CPUExecutionProvider"])
+    (residual,) = session.run(None, {"window": w.x})
+    score = relative_residual(residual, w.complete, meta).max(1)
+    ok = ~w.broken
+    out = anomaly_metrics(score[ok], w.fault[ok] >= 0, 1.0)
+    out["recall_by_fault"] = {
+        k: float((score[w.fault == i] > 1).mean()) if (w.fault == i).any() else None
+        for i, k in enumerate(FAULT_KEYS)
+    }
+    return out

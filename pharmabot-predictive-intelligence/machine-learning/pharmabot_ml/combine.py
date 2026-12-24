@@ -17,21 +17,23 @@ from pharmabot_sim.spec import N_CHANNELS, N_COMPONENTS, RUL_CAP_H, WINDOW
 from skl2onnx import to_onnx as sklearn_to_onnx
 from torch import nn
 
-from .dataset import N_FEATURES, summary_features
+from .dataset import N_FEATURES, summary
 
 OPSET = 18
 OUTPUTS = ("rul", "risk")
 
 
 class SummaryFeatures(nn.Module):
-    """Same statistics as `dataset.summary_features`, as a graph."""
+    """Same statistics as `pharmabot_features.pipeline.summary`, as a graph."""
 
     def forward(self, window: torch.Tensor) -> torch.Tensor:
-        ch, age, half = window[..., :N_CHANNELS], window[:, -1, N_CHANNELS:], WINDOW // 2
+        ch, half = window[..., :N_CHANNELS], WINDOW // 2
+        age = window[:, -1, N_CHANNELS : N_CHANNELS + N_COMPONENTS]
         mean = ch.mean(1)
         std = (ch - mean.unsqueeze(1)).pow(2).mean(1).sqrt()
         trend = ch[:, half:].mean(1) - ch[:, :half].mean(1)
-        return torch.cat([mean, std, ch.amax(1), trend, age], 1)
+        missing = window[..., -1:].mean(1)
+        return torch.cat([mean, std, ch.amax(1), trend, age, missing], 1)
 
 
 def _prepare(model: onnx.ModelProto, prefix: str, ir_version: int) -> onnx.ModelProto:
@@ -99,7 +101,7 @@ def trees_to_onnx(regressors: list, classifiers: list, sample: np.ndarray) -> by
     onnx.save_model(program.model_proto, buffer)
     front = onnx.load_from_string(buffer.getvalue())
     models, nodes = [_prepare(front, "f_", front.ir_version)], []
-    x = summary_features(sample[:2]).astype(np.float32)
+    x = summary(sample[:2]).astype(np.float32)
     rul, risk = [], []
     for i, (r, c) in enumerate(zip(regressors, classifiers, strict=True)):
         for kind, est, options in (("r", r, None), ("c", c, {"zipmap": False})):
@@ -134,7 +136,7 @@ def trees_to_onnx(regressors: list, classifiers: list, sample: np.ndarray) -> by
     blob = _join(
         [head, *trees], tail, [one, cap, zero, unit], _output_infos(), [head.graph.input[0].name]
     )
-    flat = summary_features(sample)
+    flat = summary(sample)
     expected = np.column_stack([m.predict(flat) for m in regressors]).clip(0, RUL_CAP_H)
     got = run(blob, sample)[0] * RUL_CAP_H
     # trees split on 64-bit thresholds, ONNX compares in 32 bits: single samples may switch leaf

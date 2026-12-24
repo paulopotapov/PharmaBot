@@ -12,8 +12,8 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import os
-import pickle
 import queue
 import signal
 import threading
@@ -21,10 +21,12 @@ import time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+import numpy as np
 import paho.mqtt.client as mqtt
 
-from .physics import FleetSimulator, Sample
-from .spec import CHANNEL_KEYS, COMPONENT_KEYS, FAULT_KEYS
+from . import state
+from .physics import FleetConfig, FleetSimulator, Sample
+from .spec import CHANNEL_KEYS, COMPONENT_KEYS, CONTRACT_VERSION, FAULT_KEYS
 
 log = logging.getLogger("simulator")
 PREFIX = "pharmabot/v1"
@@ -32,12 +34,15 @@ PREFIX = "pharmabot/v1"
 
 def telemetry_message(robot: str, i: int, s: Sample, ts: datetime) -> dict:
     return {
+        "v": CONTRACT_VERSION,
         "robot": robot,
         "ts": ts.isoformat(),
         "hour": s.hour,
         "in_service": bool(s.in_service[i]),
         "channels": {
-            k: round(float(v), 4) for k, v in zip(CHANNEL_KEYS, s.channels[i], strict=True)
+            k: round(float(v), 4)
+            for k, v in zip(CHANNEL_KEYS, s.channels[i], strict=True)
+            if not math.isnan(v)  # a missing reading is left out
         },
         "age_h": {k: float(v) for k, v in zip(COMPONENT_KEYS, s.age_h[i], strict=True)},
     }
@@ -61,14 +66,16 @@ class Publisher:
         self.step_seconds = float(env("SIM_STEP_SECONDS", "2"))
         self.n = int(env("SIM_ROBOTS", "8"))
         self.history = int(env("SIM_HISTORY_STEPS", "400"))
-        self.state_file = Path(env("SIM_STATE_FILE", "/tmp/pharmabot-sim.pkl"))  # noqa: S108
+        self.state_file = Path(env("SIM_STATE_FILE", "/tmp/pharmabot-sim.npz"))  # noqa: S108
         self.names = [f"PB-{i + 1:02d}" for i in range(self.n)]
         self.commands: queue.Queue[tuple[str, dict]] = queue.Queue(maxsize=1000)
         self.stop = threading.Event()
         self.load_thread: threading.Thread | None = None
         self.fresh = True
         self.sim = self._load_state() or FleetSimulator(
-            self.n, seed=int(env("SIM_SEED", "7")), fault_rate_per_h=1 / 600, random_start=True
+            self.n,
+            int(env("SIM_SEED", "7")),
+            FleetConfig(fault_rate_per_h=1 / 600, random_start=True),
         )
         self.client = mqtt.Client(
             mqtt.CallbackAPIVersion.VERSION2,
@@ -84,20 +91,15 @@ class Publisher:
         self.received = threading.Event()
 
     def _load_state(self) -> FleetSimulator | None:
-        try:
-            sim = pickle.loads(self.state_file.read_bytes())  # our own file, never user input
-        except (OSError, pickle.UnpicklingError, AttributeError, EOFError):
-            return None
-        if sim.n != self.n:
+        sim = state.load(self.state_file)
+        if sim is None or sim.n != self.n:
             return None
         self.fresh = False
         log.info("resumed fleet at operating hour %d", sim.hour)
         return sim
 
     def _save_state(self) -> None:
-        tmp = self.state_file.with_suffix(".tmp")
-        tmp.write_bytes(pickle.dumps(self.sim))
-        tmp.replace(self.state_file)
+        state.save(self.sim, self.state_file)
 
     def _on_connect(self, client, _userdata, _flags, reason, _props) -> None:
         log.info("connected to broker: %s", reason)
@@ -160,7 +162,8 @@ class Publisher:
                 log.warning("invalid command for %s", target)
         s = self.sim.step()
         for i, robot in enumerate(self.names):
-            self._send(robot, "telemetry", telemetry_message(robot, i, s, ts))
+            if s.online[i]:
+                self._send(robot, "telemetry", telemetry_message(robot, i, s, ts))
             self._send(robot, "truth", truth_message(robot, i, s, ts))
             for c, comp in enumerate(COMPONENT_KEYS):
                 if s.failed[i, c]:
@@ -170,6 +173,7 @@ class Publisher:
         """The broker drops messages nobody is subscribed to, so the first hour is repeated until
         ingest has it. Otherwise the history would be lost whenever ingest starts second."""
         s = self.sim.step()
+        s.online[:] = True
         while not self.received.is_set() and not self.stop.is_set():
             for i, robot in enumerate(self.names):
                 self._send(robot, "telemetry", telemetry_message(robot, i, s, ts))
@@ -182,13 +186,13 @@ class Publisher:
         robots, seconds = min(max(robots, 1), 2000), min(max(seconds, 5), 900)
 
         def run() -> None:
-            sim = FleetSimulator(robots, seed=99, random_start=True)
+            sim = FleetSimulator(robots, 99, FleetConfig(random_start=True))
             end = time.monotonic() + seconds
             log.info("load test: %d virtual robots for %d s", robots, seconds)
             while time.monotonic() < end and not self.stop.is_set():
                 t0 = time.monotonic()
                 s, ts = sim.step(), datetime.now(UTC)
-                for i in range(robots):
+                for i in np.nonzero(s.online)[0]:
                     name = f"LOAD-{i:04d}"
                     self._send(name, "telemetry", telemetry_message(name, i, s, ts))
                 self.stop.wait(max(0.0, 1.0 - (time.monotonic() - t0)))

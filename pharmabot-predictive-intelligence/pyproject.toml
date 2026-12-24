@@ -4,22 +4,28 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pharmabot-predictive-intelligence"
-version = "1.0.0"
+version = "2.0.0"
 description = "Digital twin and predictive maintenance platform for a simulated delivery-robot fleet"
 requires-python = ">=3.12"
 dependencies = [
   "numpy>=2.1,<3",
   "paho-mqtt>=2.1,<3",
+  "pydantic>=2.9",
 ]
 
 [project.optional-dependencies]
 backend = [
   "fastapi>=0.115",
   "httpx>=0.27",
+  "opentelemetry-exporter-otlp-proto-http>=1.30",
+  "opentelemetry-instrumentation-fastapi>=0.51b0",
+  "opentelemetry-instrumentation-psycopg>=0.51b0",
+  "opentelemetry-sdk>=1.30",
   "onnxruntime>=1.20",
   "prometheus-client>=0.21",
   "psycopg[binary,pool]>=3.2",
   "pydantic-settings>=2.6",
+  "scipy>=1.14",
   "uvicorn[standard]>=0.32",
 ]
 training = [
@@ -34,10 +40,12 @@ cad = ["cadquery>=2.5", "trimesh>=4.5"]
 dev = ["httpx>=0.27", "pytest>=8", "pyyaml>=6", "ruff>=0.8"]
 
 [tool.setuptools]
-packages = ["pharmabot_sim", "pharmabot_api", "pharmabot_ml", "pharmabot_mlops"]
+packages = ["pharmabot_sim", "pharmabot_features", "pharmabot_adapters", "pharmabot_api", "pharmabot_ml", "pharmabot_mlops"]
 
 [tool.setuptools.package-dir]
 pharmabot_sim = "telemetry-simulator/pharmabot_sim"
+pharmabot_features = "data-pipeline/pharmabot_features"
+pharmabot_adapters = "robot-adapters/pharmabot_adapters"
 pharmabot_api = "backend/pharmabot_api"
 pharmabot_ml = "machine-learning/pharmabot_ml"
 pharmabot_mlops = "mlops/pharmabot_mlops"
