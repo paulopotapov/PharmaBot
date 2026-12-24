@@ -34,7 +34,7 @@ def wait_for(check, seconds=60):
 def test_every_component_gets_a_prediction(api):
     def complete():
         robots = api.get("/api/fleet").json()["robots"]
-        return len(robots) == 8 and all(len(r["components"]) == 6 for r in robots) and robots
+        return len(robots) == 8 and all(len(r["components"]) == 8 for r in robots) and robots
 
     robots = wait_for(complete)
     for c in (c for r in robots for c in r["components"].values()):
@@ -74,6 +74,39 @@ def test_replacement_travels_to_the_robot_and_back(api):
         return r["in_service"] and r["components"]["fan"]["age_h"] < 100
 
     wait_for(renewed, 40)
+
+
+def test_work_order_closes_only_when_the_robot_reports_the_new_part(api):
+    headers = sign_in(api)
+    api.put("/api/spare-parts/lidar", headers=headers, json={"stock": 2}).raise_for_status()
+    body = {"robot_id": "PB-06", "component": "lidar"}
+    order = api.post("/api/work-orders", headers=headers, json=body)
+    assert order.status_code == 201
+    assert api.post("/api/work-orders", headers=headers, json=body).status_code == 409
+    path = f"/api/work-orders/{order.json()['id']}"
+    assert api.post(f"{path}/start").status_code == 401
+    assert api.post(f"{path}/start", headers=headers).status_code == 200
+
+    def closed():
+        row = next(o for o in api.get("/api/work-orders").json() if o["id"] == order.json()["id"])
+        return row["status"] == "done" and row
+
+    assert wait_for(closed, 30)["outcome"] == "in time"
+    stock = {p["component"]: p["stock"] for p in api.get("/api/spare-parts").json()}
+    assert stock["lidar"] == 1
+    log = api.get("/api/audit", headers=headers).json()
+    assert any(a["action"] == "start work order" and a["target"] == "PB-06" for a in log)
+
+
+def test_planning_history_and_quality_answer(api):
+    plan = api.get("/api/maintenance/plan?technicians=2").json()
+    assert all(v["shift"] is None or 0 <= v["shift"] < plan["shifts"] for v in plan["visits"])
+    t = api.get("/api/robots/PB-01/timeline?minutes=10").json()
+    assert t["moments"] and t["moments"][-1]["components"]
+    quality = api.get("/api/quality?minutes=5").json()
+    assert len(quality) == 8
+    assert all(0 <= q["missing_share"] < 0.5 for q in quality)
+    assert api.get("/api/evaluation").status_code == 200
 
 
 def test_telemetry_and_csv_agree(api):

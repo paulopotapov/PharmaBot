@@ -29,7 +29,7 @@ def test_spec_is_consistent():
     used = [ch for c in COMPONENTS for ch in c.channels]
     assert len(used) == len(set(used)), "a channel belongs to at most one component"
     assert set(used) <= set(CHANNEL_KEYS)
-    assert {f["component"] for f in FAULTS.values()} <= {c.key for c in COMPONENTS}
+    assert {f.component for f in FAULTS.values()} <= {c.key for c in COMPONENTS}
 
 
 def test_registry_is_deployable(root, registry):
@@ -40,7 +40,22 @@ def test_registry_is_deployable(root, registry):
             continue
         assert (root / "machine-learning/artifacts" / m["file"]).stat().st_size > 1000
         assert np.shape(m["meta"]["normaliser"]["mean"]) == (N_CHANNELS,)
-    assert N_CHANNELS + len(COMPONENTS) == N_FEATURES
+    # every channel, the age of every part, and the share of missing readings
+    assert N_CHANNELS + len(COMPONENTS) + 1 == N_FEATURES
+
+
+def test_shipped_numbers_belong_to_one_dataset(root, registry):
+    """Every model was judged on the dataset that dataset.json describes."""
+    dataset = json.loads((root / "machine-learning/artifacts/dataset.json").read_text())
+    used = {m["meta"]["dataset"] for m in registry if m["stage"] != "baseline"}
+    assert used == {dataset["sha256"]}
+    evaluation = json.loads((root / "machine-learning/artifacts/evaluation.json").read_text())
+    assert evaluation["dataset"]["sha256"] == dataset["sha256"]
+    champion = next(
+        m["name"] for m in registry if m["task"] == "prognosis" and m["stage"] == "champion"
+    )
+    assert evaluation["explanations"]["model"] == champion
+    assert all(champion in r["models"] for r in evaluation["conditions"]["prognosis"].values())
 
 
 def test_champion_was_chosen_on_validation(registry):

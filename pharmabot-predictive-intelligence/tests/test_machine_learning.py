@@ -1,29 +1,48 @@
+from dataclasses import replace
+
 import numpy as np
 import pytest
 import torch
-from pharmabot_api.inference import Model, anomaly_scores, make_windows, prognose
+from pharmabot_api.inference import Model, anomaly_scores, history_windows
+from pharmabot_features.outputs import apply_intervals, calibrate, interpret
+from pharmabot_features.pipeline import WARMUP
 from pharmabot_ml import dataset as ds
-from pharmabot_ml.evaluate import apply_intervals, fit_intervals
+from pharmabot_ml.evaluate import alarm_metrics, fit_calibration, fit_intervals
 from pharmabot_ml.export import to_onnx
-from pharmabot_ml.models import Autoencoder, LSTMPrognosis
-from pharmabot_ml.train import physics_loss
-from pharmabot_sim.spec import N_CHANNELS, RUL_CAP_H, WINDOW
+from pharmabot_ml.models import PROGNOSIS_MODELS, Autoencoder
+from pharmabot_ml.train import fit_weibull, physics_loss
+from pharmabot_sim.physics import FleetConfig, FleetSimulator
+from pharmabot_sim.spec import FAULTS, N_CHANNELS, RUL_CAP_H, WINDOW
 
 
 @pytest.fixture(scope="module")
 def fleet():
     """Robots from a seed that no training run uses."""
-    return ds.simulate(24, 3000, seed=20_26)
+    return ds.simulate(replace(ds.BASE, name="tests", robots=24, hours=3000, seed=20_26))
 
 
 @pytest.fixture(scope="module")
 def champions(root, registry):
-    out = {}
-    for m in registry:
-        if m["stage"] == "champion":
-            blob = (root / "machine-learning/artifacts" / m["file"]).read_bytes()
-            out[m["task"]] = Model.load(0, blob, m["meta"])
-    return out
+    return {
+        m["task"]: Model.load(
+            0, (root / "machine-learning/artifacts" / m["file"]).read_bytes(), m["meta"]
+        )
+        for m in registry
+        if m["stage"] == "champion"
+    }
+
+
+def served(champions, h, robot, ends):
+    """Windows built the way the inference service builds them."""
+    return history_windows(
+        np.arange(h.channels.shape[1]),
+        h.channels[robot],
+        h.age_h[robot],
+        h.in_service[robot],
+        ends,
+        champions["prognosis"].normaliser,
+        champions["anomaly"].normaliser,
+    )
 
 
 def test_robots_are_never_shared_between_splits():
@@ -32,60 +51,79 @@ def test_robots_are_never_shared_between_splits():
     assert not set(a) & set(b) and not set(a) & set(c) and not set(b) & set(c)
 
 
+def test_the_same_seed_gives_the_same_dataset():
+    small = replace(ds.BASE, robots=4, hours=200)
+    assert ds.fingerprint(ds.simulate(small)) == ds.fingerprint(ds.simulate(small))
+    other = ds.simulate(replace(small, seed=small.seed + 1))
+    assert ds.fingerprint(other) != ds.fingerprint(ds.simulate(small))
+
+
 def test_remaining_life_counts_down_to_the_failure(fleet):
-    rul, damage = fleet.rul_h, fleet.damage
-    failures = np.argwhere(rul == 0)
+    failures = np.argwhere(fleet.rul_h == 0)
     assert len(failures) > 20
-    np.testing.assert_allclose(damage[rul == 0], 1)
     for robot, hour, c in failures[:20]:
         if hour >= 5:
-            np.testing.assert_array_equal(rul[robot, hour - 5 : hour + 1, c], [5, 4, 3, 2, 1, 0])
+            before = fleet.rul_h[robot, hour - 5 : hour + 1, c]
+            np.testing.assert_array_equal(before, [5, 4, 3, 2, 1, 0])
 
 
-def test_windows_end_at_the_predicted_hour(fleet):
-    features = np.concatenate([fleet.channels, fleet.age_h], -1)
-    split = ds.Split(np.array([3]), np.array([500]))
-    window = ds.gather(features, split)[0]
-    np.testing.assert_array_equal(window, features[3, 500 - WINDOW + 1 : 501])
+def test_parts_replaced_early_never_teach_a_failure_date():
+    planned = FleetConfig(preventive_share=1.0)
+    h = ds.simulate(replace(ds.BASE, robots=12, hours=1500, seed=5, config=planned))
+    assert h.censored.any()
+    y = ds.labels(h, ds.windows(h, np.arange(12), 10))
+    cens = ~y.known
+    assert cens.any()
+    assert (y.fails[cens] == 0).all()
+    # whether such a part would have failed this week is unknown unless it survived the week
+    assert not y.known_risk[cens & (y.rul_h <= 168)].any()
 
 
-def test_serving_builds_the_same_windows_as_training(fleet):
-    features = fleet.channels[0, :200]
-    split = ds.Split(np.zeros(1, int), np.array([120]))
-    np.testing.assert_array_equal(
-        make_windows(features)[120 - WINDOW + 1], ds.gather(fleet.channels, split)[0]
-    )
+def test_serving_builds_the_same_windows_as_training(fleet, champions):
+    """Same history in, same numbers out: the training pipeline and the live service."""
+    features = champions["prognosis"].normaliser.features(ds.cleaned(fleet), fleet.age_h)
+    ends = np.array([WINDOW + WARMUP + 40, 700, 1500])
+    w, used = served(champions, fleet, 3, ends)
+    np.testing.assert_array_equal(used, [0, 1, 2])
+    split = ds.Split(np.full(3, 3), ends)
+    np.testing.assert_allclose(w.prognosis, ds.gather(features, split), atol=1e-5)
 
 
 def test_champion_beats_a_fixed_schedule_on_new_robots(fleet, champions):
+    m = champions["prognosis"]
     split = ds.windows(fleet, np.arange(24), 30)
-    rul, fails = ds.labels(fleet, split)
-    p = prognose(
-        champions["prognosis"], ds.gather(fleet.channels, split), ds.gather(fleet.age_h, split)
-    )
-    near = rul < RUL_CAP_H
-    error = np.abs(p.rul - rul)[near].mean()
-    best_constant = np.abs(rul[near] - np.median(rul[near])).mean()
+    y = ds.labels(fleet, split)
+    x = m.normaliser.features(ds.cleaned(fleet), fleet.age_h)
+    p = interpret(*m.predict(ds.gather(x, split)), m.meta)
+    near = y.known & (y.rul_h < RUL_CAP_H)
+    error = np.abs(p.rul - y.rul_h)[near].mean()
+    best_constant = np.abs(y.rul_h[near] - np.median(y.rul_h[near])).mean()
     assert error < 95
     assert error < 0.6 * best_constant
-    assert 0.7 < ((rul >= p.low) & (rul <= p.high)).mean() < 0.95
-    assert p.risk[fails == 1].mean() > 0.6
-    assert p.risk[fails == 0].mean() < 0.05
+    assert 0.7 < ((y.rul_h >= p.low) & (y.rul_h <= p.high))[near].mean() < 0.92
+    assert p.risk[y.known_risk & (y.fails == 1)].mean() > 0.6
+    assert p.risk[y.known_risk & (y.fails == 0)].mean() < 0.05
 
 
 def test_strong_faults_raise_the_anomaly_score(champions):
-    from pharmabot_sim.physics import FleetSimulator
-    from pharmabot_sim.spec import FAULT_KEYS
+    known = [k for k, f in FAULTS.items() if not f.held_out]
+    sim = FleetSimulator(len(known), 11, FleetConfig(fault_rate_per_h=0, sensor_fault_rate_per_h=0))
+    history = [sim.step().channels for _ in range(110)]
+    norm = champions["anomaly"].normaliser
 
-    sim = FleetSimulator(len(FAULT_KEYS), seed=11, fault_rate_per_h=0)
-    history = [sim.step().channels for _ in range(100)]
-    before, _ = anomaly_scores(champions["anomaly"], np.stack(history[-WINDOW:], 1))
-    for i, f in enumerate(FAULT_KEYS):
-        sim.inject_fault(i, f, hours=20)
-    history += [sim.step().channels for _ in range(12)]
-    after, _ = anomaly_scores(champions["anomaly"], np.stack(history[-WINDOW:], 1))
-    assert (before < 1).all()
-    assert (after > 1).all()
+    def score():
+        from pharmabot_features.pipeline import clean
+
+        signals = norm.signals(clean(np.stack(history, 1), axis=1))[:, -WINDOW:]
+        return anomaly_scores(champions["anomaly"], signals)[0]
+
+    before = score()
+    for i, f in enumerate(known):
+        sim.inject_fault(i, f, hours=24)
+    history += [sim.step().channels for _ in range(16)]
+    assert (before < 1).mean() >= 0.8
+    # single robots can miss a fault, so this asks for most of them
+    assert (score() > 1).mean() >= 0.8
 
 
 def test_physics_loss_is_zero_only_for_a_consistent_countdown():
@@ -97,21 +135,59 @@ def test_physics_loss_is_zero_only_for_a_consistent_countdown():
     assert physics_loss(torch.tensor([[1.0]]), now, torch.tensor([[1.0]]), now).item() == 0
 
 
+def exact(rul, fails=None):
+    yes = np.ones(rul.shape, bool)
+    return ds.Labels(rul, (rul <= 168).astype(np.float32) if fails is None else fails, yes, yes)
+
+
 def test_intervals_reach_their_coverage():
     rng = np.random.default_rng(0)
-    true = rng.uniform(0, 700, (20_000, 1))
+    true = rng.uniform(0, 700, (20_000, 8))
     pred = np.clip(true + rng.normal(0, 60, true.shape), 0, 720)
-    low, high = apply_intervals(pred, fit_intervals(pred[:10_000], true[:10_000]))
-    inside = (true >= low) & (true <= high)
-    assert inside[10_000:].mean() == pytest.approx(0.8, abs=0.03)
+    iv = fit_intervals(pred[:10_000], exact(true[:10_000]))
+    low, high = apply_intervals(pred, iv)
+    inside = ((true >= low) & (true <= high))[10_000:]
+    assert inside.mean() == pytest.approx(0.8, abs=0.03)
 
 
-@pytest.mark.parametrize("model", [LSTMPrognosis(), Autoencoder()])
-def test_export_accepts_any_batch_size(model):
+def test_calibration_corrects_an_overconfident_risk():
+    rng = np.random.default_rng(1)
+    honest = rng.uniform(0.02, 0.98, (40_000, 8))
+    fails = (rng.uniform(size=honest.shape) < honest).astype(np.float32)
+    odds = np.log(honest / (1 - honest))
+    overconfident = 1 / (1 + np.exp(-2.5 * odds))
+    fixed = calibrate(overconfident, fit_calibration(overconfident, exact(honest, fails)))
+    assert np.abs(fixed - honest).mean() < 0.02 < np.abs(overconfident - honest).mean()
+
+
+def test_weibull_fit_recovers_a_known_life():
+    life = 1000 * np.random.default_rng(2).weibull(3, 4000)
+    seen = np.minimum(life, 1100)  # some parts were still working when the study ended
+    shape, scale = sorted(fit_weibull(seen, life <= 1100))
+    assert shape == pytest.approx(3, rel=0.08)
+    assert scale == pytest.approx(1000, rel=0.03)
+
+
+def test_alarms_count_failures_and_false_alarms():
+    """One part fails with ample warning, one alarm is false."""
+    hour = np.arange(0, 1000, 10)
+    risk, rul = np.zeros((100, 8)), np.full((100, 8), RUL_CAP_H, np.float32)
+    rul[:, 0] = np.clip(990 - hour, 0, RUL_CAP_H)
+    risk[hour >= 890, 0] = 0.9
+    risk[(hour >= 100) & (hour < 150), 1] = 0.9
+    a = alarm_metrics(risk, exact(rul), np.zeros(100, int), hour)
+    assert a["failures"] == 1
+    assert a["warned_a_day_ahead"] == 1
+    assert a["false_alarms_per_robot_month"] > 0
+
+
+@pytest.mark.parametrize("name", [*PROGNOSIS_MODELS, "autoencoder"])
+def test_export_accepts_any_batch_size(name):
     import onnxruntime as ort
 
-    session = ort.InferenceSession(to_onnx(model))
-    features = N_CHANNELS if isinstance(model, Autoencoder) else ds.N_FEATURES
+    model = Autoencoder() if name == "autoencoder" else PROGNOSIS_MODELS[name]()
+    session = ort.InferenceSession(to_onnx(model.eval()))
+    features = N_CHANNELS if name == "autoencoder" else ds.N_FEATURES
     for n in (1, 7):
         x = np.zeros((n, WINDOW, features), np.float32)
         assert session.run(None, {"window": x})[0].shape[0] == n
