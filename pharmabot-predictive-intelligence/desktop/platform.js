@@ -5,6 +5,8 @@ const fs = require("node:fs");
 const net = require("node:net");
 const path = require("node:path");
 
+// Version 2 stores different data. A project of its own leaves the old data untouched.
+const PROJECT = "pharmabot-app-v2";
 const CORE = ["frontend", "api", "ingest", "inference", "simulator"];
 const TRAINING = ["mlflow", "trainer"];
 // apps opened from the Dock get a bare PATH, without Docker or its credential helper
@@ -70,7 +72,7 @@ class Platform {
 
   compose(args, onLine) {
     const infra = path.join(this.dir, "infrastructure");
-    return this.docker(["compose", "-p", "pharmabot-app", "--project-directory", infra, "-f", path.join(infra, "compose.yaml"), ...args], onLine);
+    return this.docker(["compose", "-p", PROJECT, "--project-directory", infra, "-f", path.join(infra, "compose.yaml"), ...args], onLine);
   }
 
   async ensureDocker(show) {
@@ -93,7 +95,10 @@ class Platform {
   install() {
     const stamp = path.join(this.dir, ".version");
     if (!fs.existsSync(stamp) || fs.readFileSync(stamp, "utf8") !== this.version) {
+      const kept = this.readEnv();
+      fs.rmSync(this.dir, { recursive: true, force: true });
       fs.cpSync(this.source, this.dir, { recursive: true });
+      this.writeEnv(kept);
       makeReadable(this.source, this.dir);
       fs.writeFileSync(stamp, this.version);
     }
@@ -105,6 +110,10 @@ class Platform {
     if (!fs.existsSync(this.envFile)) return {};
     return Object.fromEntries(fs.readFileSync(this.envFile, "utf8").split("\n").filter(Boolean)
       .map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1)]));
+  }
+
+  writeEnv(env) {
+    fs.writeFileSync(this.envFile, Object.entries(env).map(([k, v]) => `${k}=${v}\n`).join(""), { mode: 0o600 });
   }
 
   password() { return this.readEnv().OPERATOR_PASSWORD ?? ""; }
@@ -123,7 +132,7 @@ class Platform {
       while (!(await portFree(port))) port += 1;
       env.MLFLOW_PORT = port;
     }
-    fs.writeFileSync(this.envFile, Object.entries(env).map(([k, v]) => `${k}=${v}\n`).join(""), { mode: 0o600 });
+    this.writeEnv(env);
     this.origin = `http://localhost:${env.WEB_PORT}`;
   }
 
@@ -182,7 +191,7 @@ class Platform {
   stop() {
     if (!this.origin) return;
     const infra = path.join(this.dir, "infrastructure");
-    spawn("docker", ["compose", "-p", "pharmabot-app", "--project-directory", infra, "-f", path.join(infra, "compose.yaml"), "stop"],
+    spawn("docker", ["compose", "-p", PROJECT, "--project-directory", infra, "-f", path.join(infra, "compose.yaml"), "stop"],
       { env: { ...process.env, PATH }, detached: true, stdio: "ignore" }).unref();
   }
 }

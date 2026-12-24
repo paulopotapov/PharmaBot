@@ -9,9 +9,9 @@ const ROOT = path.join(__dirname, "..");
 const STAGE = path.join(__dirname, "stage");
 const OUT = path.join(__dirname, "out");
 // what the container images are built from, and nothing private or generated
-const PLATFORM = [".dockerignore", "README.md", "pyproject.toml", "backend", "cad-models", "digital-twin", "frontend",
-  "infrastructure", "machine-learning", "mlops", "telemetry-simulator"];
-const SKIP = /(^|\/)(node_modules|dist|dist-demo|__pycache__|\.venv|\.env|secrets\.env|recording\.json|[^/]+\.egg-info)$|^machine-learning\/build$|^infrastructure\/k8s$/;
+const PLATFORM = [".dockerignore", "README.md", "pyproject.toml", "backend", "cad-models", "data-pipeline", "digital-twin", "frontend",
+  "infrastructure", "machine-learning", "mlops", "robot-adapters", "telemetry-simulator"];
+const SKIP = /(^|\/)(node_modules|dist|dist-demo|dist-single|__pycache__|\.venv|\.env|secrets\.env|recording\.json|[^/]+\.egg-info)$|^machine-learning\/build$|^infrastructure\/(k8s|k8s-observability|gcp)$/;
 
 const run = (cmd, args, cwd = __dirname) => execFileSync(cmd, args, { cwd, stdio: "inherit" });
 

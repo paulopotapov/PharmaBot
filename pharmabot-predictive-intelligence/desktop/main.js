@@ -47,7 +47,7 @@ const ACTIONS = {
 function open() {
   win = new BrowserWindow({
     width: 1440, height: 900, minWidth: 420, minHeight: 560,
-    title: app.name, backgroundColor: "#edf1f1",
+    title: app.name, backgroundColor: "#f1f2f3",
     webPreferences: { preload: path.join(__dirname, "preload.js") },
   });
   win.on("closed", () => { win = null; });
