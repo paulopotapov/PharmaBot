@@ -1530,6 +1530,7 @@
      "model": {
       "type": "string",
       "enum": [
+       "gbm",
        "lstm",
        "lstm_physics",
        "gru",

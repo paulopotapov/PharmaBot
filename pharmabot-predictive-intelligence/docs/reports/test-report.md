@@ -13,7 +13,7 @@ Run on 25 December 2026 for PPI-1100 and PPI-1200, on Linux with 4 processor cor
 | Promotion gate | `pytest tests/test_gates.py` | 31 passed |
 | Maintenance planner | `pytest tests/test_maintenance.py` | 8 passed |
 | Robot adapters | `pytest tests/test_adapters.py` | 7 passed |
-| API, ingest and inference | `pytest tests/test_backend.py` | 34 passed |
+| API, ingest and inference | `pytest tests/test_backend.py` | 35 passed |
 | CAD, component map, registry, frozen files and documents agree | `pytest tests/test_contracts.py` | 7 passed |
 | Whole platform in Docker Compose, installed from nothing | `pytest -m integration tests/test_integration.py` | 8 passed |
 | The same after an upgrade from release 2.0.0 | the same | 8 passed |

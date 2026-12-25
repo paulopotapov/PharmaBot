@@ -175,3 +175,8 @@ def test_a_new_release_never_replaces_the_serving_model(root, registry):
     again = ModelTable([*others, trained_here, (newest["name"], "prognosis", "candidate", True)])
     seed_models(again, folder)
     assert not again.added
+
+
+def test_api_description_is_what_the_code_offers(root):
+    """`make docs` writes it."""
+    assert json.loads((root / "docs/openapi.json").read_text()) == main.app.openapi()
