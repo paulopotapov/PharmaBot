@@ -1,0 +1,121 @@
+{
+ "baseline": "00735b752eb3b0d20a62e02ae22865453b1a3de4",
+ "environment": {
+  "date": "2026-12-24T20:15:34+00:00",
+  "commit": "4e243182fd6165c59cec96259e070296e1b44538",
+  "dirty": true,
+  "command": "python /home/user/pharmabot/pharmabot-predictive-intelligence/benchmarks/validation/verify_v2.py hashes",
+  "python": "3.13.18",
+  "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "cores": 4,
+  "packages": {
+   "numpy": "2.5.5",
+   "scipy": "1.18.1",
+   "scikit-learn": "1.10.0",
+   "torch": "2.16.0",
+   "onnx": "1.24.0",
+   "onnxruntime": "1.32.0",
+   "skl2onnx": "1.21.0",
+   "onnxscript": "0.7.2"
+  }
+ },
+ "files": {
+  "machine-learning/artifacts/autoencoder.onnx": {
+   "sha256": "3254e65e736b4822a7761df02de3d47456d8ec5884ea6349c03c93928a1879d5",
+   "bytes": 245062
+  },
+  "machine-learning/artifacts/dataset.json": {
+   "sha256": "d4bff453d707a3b8ad88eb31bdb30d85c141cbbe606646f6e57b27899526ffea",
+   "bytes": 898
+  },
+  "machine-learning/artifacts/ensemble.onnx": {
+   "sha256": "d26afeb066727e2cbdf06d731b09ad23b4356397b9aeba88c6ecdc2c450516c2",
+   "bytes": 1820748
+  },
+  "machine-learning/artifacts/evaluation.json": {
+   "sha256": "1c0367473e689b879eeb9bbe209cb4df78a23bcd81d5b5f7d8b12f224b8afbb1",
+   "bytes": 35507
+  },
+  "machine-learning/artifacts/gbm.onnx": {
+   "sha256": "f9c43ab7e49cb7455205d7e24ac25842ae771ad8081d10116d80c79067159ff0",
+   "bytes": 7060285
+  },
+  "machine-learning/artifacts/gru.onnx": {
+   "sha256": "823cfab543c214d0eb83c607d841fa82efed0ea87d885cb4f28b914ed2a520f5",
+   "bytes": 206719
+  },
+  "machine-learning/artifacts/hybrid.onnx": {
+   "sha256": "df55c48d41c2b7267c74070b182d961cd23f3550ec40d84344f8998a33fed6a7",
+   "bytes": 8881781
+  },
+  "machine-learning/artifacts/lstm.onnx": {
+   "sha256": "20157f456b0895d544a6135ebb3bb888704e7179a06219cb6030983c5828f54b",
+   "bytes": 242982
+  },
+  "machine-learning/artifacts/lstm_physics.onnx": {
+   "sha256": "da57b6e3babac7a79a9c474ad3f575cc2a638e59812640a8b842ad2fe95bf5c9",
+   "bytes": 242982
+  },
+  "machine-learning/artifacts/registry.json": {
+   "sha256": "760aaf399708dab2398530222d685ec3d2bdf95cb702a160b096681fc583850a",
+   "bytes": 464084
+  },
+  "machine-learning/artifacts/survival.onnx": {
+   "sha256": "e0675c580bfe77f4fe7460fcc6ad3d9b028bfc0baa4e942cf7040f4f7739b65a",
+   "bytes": 221260
+  },
+  "machine-learning/artifacts/tcn.onnx": {
+   "sha256": "85a214777e10e2fe021c086eb8d9a619187ab7830d52c3ed9c885d1d3c3ab61f",
+   "bytes": 330283
+  },
+  "machine-learning/artifacts/transformer.onnx": {
+   "sha256": "822541bae29744dbabb7e20281d929e022432453a5b660590de3b2d9d03c7408",
+   "bytes": 621253
+  },
+  "benchmarks/results/conditions.json": {
+   "sha256": "b897f38ed9e985d024f6fcbc77852e982b5042f1c0a85eef67d5d9c9e0a72a3a",
+   "bytes": 26136
+  },
+  "benchmarks/results/explanations.json": {
+   "sha256": "c19f967c840c71b66297f703d8a816025c47c6ead9f936ec2621adf5ec5da028",
+   "bytes": 4238
+  },
+  "benchmarks/results/kubernetes-1500-robots.json": {
+   "sha256": "d944d7d5c823ee7ae766771dee8a03fc512cd0d994e866a0b54416f1463ffe26",
+   "bytes": 23113
+  },
+  "benchmarks/results/policies.json": {
+   "sha256": "b217cdce4829bf1b8c5b2ece84838975c77c42cea459fe27e481e5782c96cb72",
+   "bytes": 5266
+  },
+  "benchmarks/results/speed.json": {
+   "sha256": "72d8514ca25e8d6d495feace6772100be3eeb7d1a24c14d37a96346aeaaf2a40",
+   "bytes": 2039
+  },
+  "frontend/public/recording.json": {
+   "sha256": "0aa42e0321a892fcb127107c84d766cbcf06e1bc25350c122d3e4ae8169b99a6",
+   "bytes": 7858823
+  },
+  "docs/demo.mp4": {
+   "sha256": "9a95fe81543d37520a91140a72a35082fbadbf94dc880ac2440c9c0d2957859c",
+   "bytes": 1938679
+  },
+  "docs/reports/benchmark-report.md": {
+   "sha256": "fad73151b5957f1a407c757712cf3fd7c8a652a464064942914314fa253f78bc",
+   "bytes": 10548
+  },
+  "docs/reports/test-report.md": {
+   "sha256": "94d100dfd7de3fa424638546f0f01a3b978dfd4f31e802ad532b4227216b8216",
+   "bytes": 2120
+  },
+  "docs/cards/prognosis-model.md": {
+   "sha256": "1dd8d6e6022eb9e6fab2c2c8d90075944b7a71f4a79d50f2b72854683301fd2a",
+   "bytes": 7210
+  },
+  "docs/cards/dataset.md": {
+   "sha256": "f671a2254ff568ef8b6de68ff48cf7dbc2e87698cf1540a8161ae3352000b40a",
+   "bytes": 4958
+  }
+ }
+}

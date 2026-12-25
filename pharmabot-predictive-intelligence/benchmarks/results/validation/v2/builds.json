@@ -1,0 +1,37 @@
+{
+ "baseline": "00735b752eb3b0d20a62e02ae22865453b1a3de4",
+ "environment": {
+  "date": "2026-12-24T18:51:24+00:00",
+  "commit": "00735b752eb3b0d20a62e02ae22865453b1a3de4",
+  "dirty": false,
+  "command": "python /home/user/pharmabot/pharmabot-predictive-intelligence/benchmarks/validation/verify_v2.py builds /mnt/project-files/pharmabot/PharmaBot-Predictive-Intelligence-demo.html /mnt/project-files/pharmabot/PharmaBot-Predictive-Intelligence-mac-arm64.zip",
+  "python": "3.13.18",
+  "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "cores": 4,
+  "packages": {
+   "numpy": "2.5.5",
+   "scipy": "1.18.1",
+   "scikit-learn": "1.10.0",
+   "torch": "2.16.0",
+   "onnx": "1.24.0",
+   "onnxruntime": "1.32.0",
+   "skl2onnx": "1.21.0",
+   "onnxscript": "0.7.2"
+  }
+ },
+ "html": {
+  "delivered": "74d4e67ac3fbabf77d89dfbdb1ac772cc27039ee85694bde115e731a6e1206f7",
+  "rebuilt": "74d4e67ac3fbabf77d89dfbdb1ac772cc27039ee85694bde115e731a6e1206f7",
+  "bytes": 5018508,
+  "identical": true
+ },
+ "mac_app": {
+  "delivered_files": 405,
+  "rebuilt_files": 405,
+  "identical_files": 405,
+  "different_files": [],
+  "archive_delivered": "eb5d4081602ab8b22643c031235593ff0057e0739b1f5b5c17f37194a1a86a50",
+  "archive_rebuilt": "2a1f61d7f5599dba15f4c04c1dc3839246e8b87e2c4468c1087fb8a1a32e34c4"
+ }
+}

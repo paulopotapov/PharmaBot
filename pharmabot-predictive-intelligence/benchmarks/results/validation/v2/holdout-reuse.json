@@ -1,0 +1,84 @@
+{
+ "environment": {
+  "date": "2026-12-24T19:25:10+00:00",
+  "commit": "4e243182fd6165c59cec96259e070296e1b44538",
+  "dirty": true,
+  "command": "python benchmarks/validation/holdout_reuse.py",
+  "python": "3.13.18",
+  "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "cores": 4,
+  "packages": {
+   "numpy": "2.5.5",
+   "scipy": "1.18.1",
+   "scikit-learn": "1.10.0",
+   "torch": "2.16.0",
+   "onnx": "1.24.0",
+   "onnxruntime": "1.32.0",
+   "skl2onnx": "1.21.0",
+   "onnxscript": "0.7.2"
+  }
+ },
+ "simulated": true,
+ "gate_fleet": {
+  "robots": 40,
+  "hours": 4000,
+  "seed": 777,
+  "sha256": "72af3185d39ef0477544defd3d1c78b664a3d1e5bf36225262a7b4f05e5acd15"
+ },
+ "unit": "hours of mean absolute error in the last 30 days, minus that of the champion",
+ "rows": [
+  {
+   "attempts": 1,
+   "fixed_fleet_shows_h": 1.5346548259648662,
+   "really_h": 1.539938355576248,
+   "new_robots_show_h": 1.5298334529436375,
+   "new_robots_really_h": 1.539938355576248
+  },
+  {
+   "attempts": 3,
+   "fixed_fleet_shows_h": -0.05908456356241423,
+   "really_h": -0.007366095601365714,
+   "new_robots_show_h": -0.008426265686603313,
+   "new_robots_really_h": -0.004468350732135349
+  },
+  {
+   "attempts": 10,
+   "fixed_fleet_shows_h": -1.1324450128093653,
+   "really_h": -1.1302273393135887,
+   "new_robots_show_h": -1.0700723896487612,
+   "new_robots_really_h": -1.1092930253072284
+  },
+  {
+   "attempts": 30,
+   "fixed_fleet_shows_h": -1.6388423999087776,
+   "really_h": -1.6442311606107842,
+   "new_robots_show_h": -1.521302459498692,
+   "new_robots_really_h": -1.5901607777928783
+  },
+  {
+   "attempts": 100,
+   "fixed_fleet_shows_h": -1.8965726462200672,
+   "really_h": -1.8401597861403136,
+   "new_robots_show_h": -1.638351011287904,
+   "new_robots_really_h": -1.743251913304496
+  },
+  {
+   "attempts": 300,
+   "fixed_fleet_shows_h": -2.0272897031374573,
+   "really_h": -1.9161628677695461,
+   "new_robots_show_h": -1.6234607295079027,
+   "new_robots_really_h": -1.7291284535898972
+  },
+  {
+   "attempts": 1000,
+   "fixed_fleet_shows_h": -2.1083656212873905,
+   "really_h": -1.8380456426748992,
+   "new_robots_show_h": -1.61596708249541,
+   "new_robots_really_h": -1.7801324905314317
+  }
+ ],
+ "mixtures_really_worse_by_1_h": 640,
+ "of_these_pass_the_version_2_error_limit": 91,
+ "correlation_between_the_40_and_the_400_robots": 0.934667740192977
+}

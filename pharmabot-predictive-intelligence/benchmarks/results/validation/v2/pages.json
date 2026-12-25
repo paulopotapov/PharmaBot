@@ -1,0 +1,92 @@
+{
+ "about": "The one-file page in Chromium with software graphics",
+ "date": "2026-12-24T20:08:22.169Z",
+ "browser": "159.0.8154.112",
+ "file_sha256": "74d4e67ac3fbabf77d89dfbdb1ac772cc27039ee85694bde115e731a6e1206f7",
+ "rows": [
+  {
+   "page": "Overview",
+   "width": 1440,
+   "sideways_overflow_px": 0,
+   "canvases": 1,
+   "errors": []
+  },
+  {
+   "page": "Digital Twin",
+   "width": 1440,
+   "sideways_overflow_px": 0,
+   "canvases": 1,
+   "errors": []
+  },
+  {
+   "page": "Maintenance",
+   "width": 1440,
+   "sideways_overflow_px": 0,
+   "canvases": 0,
+   "errors": []
+  },
+  {
+   "page": "Telemetry",
+   "width": 1440,
+   "sideways_overflow_px": 0,
+   "canvases": 0,
+   "errors": []
+  },
+  {
+   "page": "AI Models",
+   "width": 1440,
+   "sideways_overflow_px": 0,
+   "canvases": 0,
+   "errors": []
+  },
+  {
+   "page": "Infrastructure",
+   "width": 1440,
+   "sideways_overflow_px": 0,
+   "canvases": 0,
+   "errors": []
+  },
+  {
+   "page": "Overview",
+   "width": 390,
+   "sideways_overflow_px": 0,
+   "canvases": 1,
+   "errors": []
+  },
+  {
+   "page": "Digital Twin",
+   "width": 390,
+   "sideways_overflow_px": 0,
+   "canvases": 1,
+   "errors": []
+  },
+  {
+   "page": "Maintenance",
+   "width": 390,
+   "sideways_overflow_px": 0,
+   "canvases": 0,
+   "errors": []
+  },
+  {
+   "page": "Telemetry",
+   "width": 390,
+   "sideways_overflow_px": 0,
+   "canvases": 0,
+   "errors": []
+  },
+  {
+   "page": "AI Models",
+   "width": 390,
+   "sideways_overflow_px": 0,
+   "canvases": 0,
+   "errors": []
+  },
+  {
+   "page": "Infrastructure",
+   "width": 390,
+   "sideways_overflow_px": 0,
+   "canvases": 0,
+   "errors": []
+  }
+ ]
+}

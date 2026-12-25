@@ -1,0 +1,49 @@
+{
+ "baseline": "00735b752eb3b0d20a62e02ae22865453b1a3de4",
+ "environment": {
+  "date": "2026-12-24T23:13:54+00:00",
+  "commit": "4e243182fd6165c59cec96259e070296e1b44538",
+  "dirty": true,
+  "command": "python /home/user/pharmabot/pharmabot-predictive-intelligence/benchmarks/validation/verify_v2.py dataset",
+  "python": "3.13.18",
+  "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "cores": 4,
+  "packages": {
+   "numpy": "2.5.5",
+   "scipy": "1.18.1",
+   "scikit-learn": "1.10.0",
+   "torch": "2.16.0",
+   "onnx": "1.24.0",
+   "onnxruntime": "1.32.0",
+   "skl2onnx": "1.21.0",
+   "onnxscript": "0.7.2"
+  }
+ },
+ "tolerance": {
+  "hours": 0.0101,
+  "shares": 0.0005
+ },
+ "reproduced": true,
+ "numbers_compared": 20,
+ "rows": {
+  "sha256": {
+   "published": "df69a65e5e16e627abbe397b2ec96cd9d3a30b091490318af209c97ff0766622",
+   "measured": "df69a65e5e16e627abbe397b2ec96cd9d3a30b091490318af209c97ff0766622",
+   "identical": true
+  },
+  "facts": {
+   "numbers_compared": 20,
+   "missing": [],
+   "identical": true,
+   "hours": {
+    "largest_difference": 0.0,
+    "at": "spec.config.fault_rate_per_h"
+   },
+   "shares": {
+    "largest_difference": 0.0,
+    "at": "broken_sensor_hours"
+   }
+  }
+ }
+}

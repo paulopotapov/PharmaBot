@@ -1,0 +1,36 @@
+{
+ "spec": {
+  "name": "training",
+  "robots": 240,
+  "hours": 6000,
+  "seed": 1234,
+  "skip_hours": 0,
+  "config": {
+   "fault_rate_per_h": 0.0011111111111111111,
+   "intermittent_share": 0.35,
+   "held_out_faults": false,
+   "sensor_fault_rate_per_h": 0.0004,
+   "missing_rate": 0.004,
+   "gap_rate_per_h": 0.0008333333333333334,
+   "preventive_share": 0.25,
+   "workload_scale": 1.0,
+   "site_temp_c": 22.0,
+   "profiles": [
+    "ward",
+    "pharmacy",
+    "night",
+    "laboratory"
+   ],
+   "random_start": false
+  }
+ },
+ "sha256": "df69a65e5e16e627abbe397b2ec96cd9d3a30b091490318af209c97ff0766622",
+ "robot_hours": 1440000,
+ "missing_share": 0.008188481800766284,
+ "faulty_hours": 0.021563194444444444,
+ "broken_sensor_hours": 0.02427013888888889,
+ "repair_hours": 0.02465138888888889,
+ "failures": 3552,
+ "censored_share": 0.060313541666666665,
+ "windows_under_30_days": 0.29018637152777776
+}

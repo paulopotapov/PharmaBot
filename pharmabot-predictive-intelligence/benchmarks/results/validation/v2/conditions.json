@@ -1,0 +1,616 @@
+{
+ "baseline": "00735b752eb3b0d20a62e02ae22865453b1a3de4",
+ "environment": {
+  "date": "2026-12-24T20:16:30+00:00",
+  "commit": "4e243182fd6165c59cec96259e070296e1b44538",
+  "dirty": true,
+  "command": "python /home/user/pharmabot/pharmabot-predictive-intelligence/benchmarks/validation/verify_v2.py conditions",
+  "python": "3.13.18",
+  "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "cores": 4,
+  "packages": {
+   "numpy": "2.5.5",
+   "scipy": "1.18.1",
+   "scikit-learn": "1.10.0",
+   "torch": "2.16.0",
+   "onnx": "1.24.0",
+   "onnxruntime": "1.32.0",
+   "skl2onnx": "1.21.0",
+   "onnxscript": "0.7.2"
+  }
+ },
+ "tolerance": {
+  "hours": 0.005,
+  "shares": 0.0005
+ },
+ "reproduced": true,
+ "numbers_compared": 540,
+ "rows": {
+  "new_robots/ensemble": {
+   "numbers_compared": 12,
+   "missing": [],
+   "identical": true,
+   "hours": {
+    "largest_difference": 0.0,
+    "at": "alarms.median_lead_h"
+   },
+   "shares": {
+    "largest_difference": 0.0,
+    "at": "alarms.failures"
+   }
+  },
+  "new_robots/gbm": {
+   "numbers_compared": 12,
+   "missing": [],
+   "identical": true,
+   "hours": {
+    "largest_difference": 0.0,
+    "at": "alarms.median_lead_h"
+   },
+   "shares": {
+    "largest_difference": 0.0,
+    "at": "alarms.failures"
+   }
+  },
+  "new_robots/gru": {
+   "numbers_compared": 12,
+   "missing": [],
+   "identical": true,
+   "hours": {
+    "largest_difference": 0.0,
+    "at": "alarms.median_lead_h"
+   },
+   "shares": {
+    "largest_difference": 0.0,
+    "at": "alarms.failures"
+   }
+  },
+  "new_robots/hybrid": {
+   "numbers_compared": 12,
+   "missing": [],
+   "identical": true,
+   "hours": {
+    "largest_difference": 0.0,
+    "at": "alarms.median_lead_h"
+   },
+   "shares": {
+    "largest_difference": 0.0,
+    "at": "alarms.failures"
+   }
+  },
+  "new_robots/lstm": {
+   "numbers_compared": 12,
+   "missing": [],
+   "identical": true,
+   "hours": {
+    "largest_difference": 0.0,
+    "at": "alarms.median_lead_h"
+   },
+   "shares": {
+    "largest_difference": 0.0,
+    "at": "alarms.failures"
+   }
+  },
+  "new_robots/lstm_physics": {
+   "numbers_compared": 12,
+   "missing": [],
+   "identical": true,
+   "hours": {
+    "largest_difference": 0.0,
+    "at": "alarms.median_lead_h"
+   },
+   "shares": {
+    "largest_difference": 0.0,
+    "at": "alarms.failures"
+   }
+  },
+  "new_robots/survival": {
+   "numbers_compared": 12,
+   "missing": [],
+   "identical": true,
+   "hours": {
+    "largest_difference": 0.0,
+    "at": "alarms.median_lead_h"
+   },
+   "shares": {
+    "largest_difference": 0.0,
+    "at": "alarms.failures"
+   }
+  },
+  "new_robots/tcn": {
+   "numbers_compared": 12,
+   "missing": [],
+   "identical": true,
+   "hours": {
+    "largest_difference": 0.0,
+    "at": "alarms.median_lead_h"
+   },
+   "shares": {
+    "largest_difference": 0.0,
+    "at": "alarms.failures"
+   }
+  },
+  "new_robots/transformer": {
+   "numbers_compared": 12,
+   "missing": [],
+   "identical": true,
+   "hours": {
+    "largest_difference": 0.0,
+    "at": "alarms.median_lead_h"
+   },
+   "shares": {
+    "largest_difference": 0.0,
+    "at": "alarms.failures"
+   }
+  },
+  "later/ensemble": {
+   "numbers_compared": 12,
+   "missing": [],
+   "identical": true,
+   "hours": {
+    "largest_difference": 0.0,
+    "at": "alarms.median_lead_h"
+   },
+   "shares": {
+    "largest_difference": 0.0,
+    "at": "alarms.failures"
+   }
+  },
+  "later/gbm": {
+   "numbers_compared": 12,
+   "missing": [],
+   "identical": true,
+   "hours": {
+    "largest_difference": 0.0,
+    "at": "alarms.median_lead_h"
+   },
+   "shares": {
+    "largest_difference": 0.0,
+    "at": "alarms.failures"
+   }
+  },
+  "later/gru": {
+   "numbers_compared": 12,
+   "missing": [],
+   "identical": true,
+   "hours": {
+    "largest_difference": 0.0,
+    "at": "alarms.median_lead_h"
+   },
+   "shares": {
+    "largest_difference": 0.0,
+    "at": "alarms.failures"
+   }
+  },
+  "later/hybrid": {
+   "numbers_compared": 12,
+   "missing": [],
+   "identical": true,
+   "hours": {
+    "largest_difference": 0.0,
+    "at": "alarms.median_lead_h"
+   },
+   "shares": {
+    "largest_difference": 0.0,
+    "at": "alarms.failures"
+   }
+  },
+  "later/lstm": {
+   "numbers_compared": 12,
+   "missing": [],
+   "identical": true,
+   "hours": {
+    "largest_difference": 0.0,
+    "at": "alarms.median_lead_h"
+   },
+   "shares": {
+    "largest_difference": 0.0,
+    "at": "alarms.failures"
+   }
+  },
+  "later/lstm_physics": {
+   "numbers_compared": 12,
+   "missing": [],
+   "identical": true,
+   "hours": {
+    "largest_difference": 0.0,
+    "at": "alarms.median_lead_h"
+   },
+   "shares": {
+    "largest_difference": 0.0,
+    "at": "alarms.failures"
+   }
+  },
+  "later/survival": {
+   "numbers_compared": 12,
+   "missing": [],
+   "identical": true,
+   "hours": {
+    "largest_difference": 0.0,
+    "at": "alarms.median_lead_h"
+   },
+   "shares": {
+    "largest_difference": 0.0,
+    "at": "alarms.failures"
+   }
+  },
+  "later/tcn": {
+   "numbers_compared": 12,
+   "missing": [],
+   "identical": true,
+   "hours": {
+    "largest_difference": 0.0,
+    "at": "alarms.median_lead_h"
+   },
+   "shares": {
+    "largest_difference": 0.0,
+    "at": "alarms.failures"
+   }
+  },
+  "later/transformer": {
+   "numbers_compared": 12,
+   "missing": [],
+   "identical": true,
+   "hours": {
+    "largest_difference": 0.0,
+    "at": "alarms.median_lead_h"
+   },
+   "shares": {
+    "largest_difference": 0.0,
+    "at": "alarms.failures"
+   }
+  },
+  "heavy_use/ensemble": {
+   "numbers_compared": 12,
+   "missing": [],
+   "identical": true,
+   "hours": {
+    "largest_difference": 0.0,
+    "at": "alarms.median_lead_h"
+   },
+   "shares": {
+    "largest_difference": 0.0,
+    "at": "alarms.failures"
+   }
+  },
+  "heavy_use/gbm": {
+   "numbers_compared": 12,
+   "missing": [],
+   "identical": true,
+   "hours": {
+    "largest_difference": 0.0,
+    "at": "alarms.median_lead_h"
+   },
+   "shares": {
+    "largest_difference": 0.0,
+    "at": "alarms.failures"
+   }
+  },
+  "heavy_use/gru": {
+   "numbers_compared": 12,
+   "missing": [],
+   "identical": true,
+   "hours": {
+    "largest_difference": 0.0,
+    "at": "alarms.median_lead_h"
+   },
+   "shares": {
+    "largest_difference": 0.0,
+    "at": "alarms.failures"
+   }
+  },
+  "heavy_use/hybrid": {
+   "numbers_compared": 12,
+   "missing": [],
+   "identical": true,
+   "hours": {
+    "largest_difference": 0.0,
+    "at": "alarms.median_lead_h"
+   },
+   "shares": {
+    "largest_difference": 0.0,
+    "at": "alarms.failures"
+   }
+  },
+  "heavy_use/lstm": {
+   "numbers_compared": 12,
+   "missing": [],
+   "identical": true,
+   "hours": {
+    "largest_difference": 0.0,
+    "at": "alarms.median_lead_h"
+   },
+   "shares": {
+    "largest_difference": 0.0,
+    "at": "alarms.failures"
+   }
+  },
+  "heavy_use/lstm_physics": {
+   "numbers_compared": 12,
+   "missing": [],
+   "identical": true,
+   "hours": {
+    "largest_difference": 0.0,
+    "at": "alarms.median_lead_h"
+   },
+   "shares": {
+    "largest_difference": 0.0,
+    "at": "alarms.failures"
+   }
+  },
+  "heavy_use/survival": {
+   "numbers_compared": 12,
+   "missing": [],
+   "identical": true,
+   "hours": {
+    "largest_difference": 0.0,
+    "at": "alarms.median_lead_h"
+   },
+   "shares": {
+    "largest_difference": 0.0,
+    "at": "alarms.failures"
+   }
+  },
+  "heavy_use/tcn": {
+   "numbers_compared": 12,
+   "missing": [],
+   "identical": true,
+   "hours": {
+    "largest_difference": 0.0,
+    "at": "alarms.median_lead_h"
+   },
+   "shares": {
+    "largest_difference": 0.0,
+    "at": "alarms.failures"
+   }
+  },
+  "heavy_use/transformer": {
+   "numbers_compared": 12,
+   "missing": [],
+   "identical": true,
+   "hours": {
+    "largest_difference": 0.0,
+    "at": "alarms.median_lead_h"
+   },
+   "shares": {
+    "largest_difference": 0.0,
+    "at": "alarms.failures"
+   }
+  },
+  "hot_site/ensemble": {
+   "numbers_compared": 12,
+   "missing": [],
+   "identical": true,
+   "hours": {
+    "largest_difference": 0.0,
+    "at": "alarms.median_lead_h"
+   },
+   "shares": {
+    "largest_difference": 0.0,
+    "at": "alarms.failures"
+   }
+  },
+  "hot_site/gbm": {
+   "numbers_compared": 12,
+   "missing": [],
+   "identical": true,
+   "hours": {
+    "largest_difference": 0.0,
+    "at": "alarms.median_lead_h"
+   },
+   "shares": {
+    "largest_difference": 0.0,
+    "at": "alarms.failures"
+   }
+  },
+  "hot_site/gru": {
+   "numbers_compared": 12,
+   "missing": [],
+   "identical": true,
+   "hours": {
+    "largest_difference": 0.0,
+    "at": "alarms.median_lead_h"
+   },
+   "shares": {
+    "largest_difference": 0.0,
+    "at": "alarms.failures"
+   }
+  },
+  "hot_site/hybrid": {
+   "numbers_compared": 12,
+   "missing": [],
+   "identical": true,
+   "hours": {
+    "largest_difference": 0.0,
+    "at": "alarms.median_lead_h"
+   },
+   "shares": {
+    "largest_difference": 0.0,
+    "at": "alarms.failures"
+   }
+  },
+  "hot_site/lstm": {
+   "numbers_compared": 12,
+   "missing": [],
+   "identical": true,
+   "hours": {
+    "largest_difference": 0.0,
+    "at": "alarms.median_lead_h"
+   },
+   "shares": {
+    "largest_difference": 0.0,
+    "at": "alarms.failures"
+   }
+  },
+  "hot_site/lstm_physics": {
+   "numbers_compared": 12,
+   "missing": [],
+   "identical": true,
+   "hours": {
+    "largest_difference": 0.0,
+    "at": "alarms.median_lead_h"
+   },
+   "shares": {
+    "largest_difference": 0.0,
+    "at": "alarms.failures"
+   }
+  },
+  "hot_site/survival": {
+   "numbers_compared": 12,
+   "missing": [],
+   "identical": true,
+   "hours": {
+    "largest_difference": 0.0,
+    "at": "alarms.median_lead_h"
+   },
+   "shares": {
+    "largest_difference": 0.0,
+    "at": "alarms.failures"
+   }
+  },
+  "hot_site/tcn": {
+   "numbers_compared": 12,
+   "missing": [],
+   "identical": true,
+   "hours": {
+    "largest_difference": 0.0,
+    "at": "alarms.median_lead_h"
+   },
+   "shares": {
+    "largest_difference": 0.0,
+    "at": "alarms.failures"
+   }
+  },
+  "hot_site/transformer": {
+   "numbers_compared": 12,
+   "missing": [],
+   "identical": true,
+   "hours": {
+    "largest_difference": 0.0,
+    "at": "alarms.median_lead_h"
+   },
+   "shares": {
+    "largest_difference": 0.0,
+    "at": "alarms.failures"
+   }
+  },
+  "bad_sensors/ensemble": {
+   "numbers_compared": 12,
+   "missing": [],
+   "identical": true,
+   "hours": {
+    "largest_difference": 0.0,
+    "at": "alarms.median_lead_h"
+   },
+   "shares": {
+    "largest_difference": 0.0,
+    "at": "alarms.failures"
+   }
+  },
+  "bad_sensors/gbm": {
+   "numbers_compared": 12,
+   "missing": [],
+   "identical": true,
+   "hours": {
+    "largest_difference": 0.0,
+    "at": "alarms.median_lead_h"
+   },
+   "shares": {
+    "largest_difference": 0.0,
+    "at": "alarms.failures"
+   }
+  },
+  "bad_sensors/gru": {
+   "numbers_compared": 12,
+   "missing": [],
+   "identical": true,
+   "hours": {
+    "largest_difference": 0.0,
+    "at": "alarms.median_lead_h"
+   },
+   "shares": {
+    "largest_difference": 0.0,
+    "at": "alarms.failures"
+   }
+  },
+  "bad_sensors/hybrid": {
+   "numbers_compared": 12,
+   "missing": [],
+   "identical": true,
+   "hours": {
+    "largest_difference": 0.0,
+    "at": "alarms.median_lead_h"
+   },
+   "shares": {
+    "largest_difference": 0.0,
+    "at": "alarms.failures"
+   }
+  },
+  "bad_sensors/lstm": {
+   "numbers_compared": 12,
+   "missing": [],
+   "identical": true,
+   "hours": {
+    "largest_difference": 0.0,
+    "at": "alarms.median_lead_h"
+   },
+   "shares": {
+    "largest_difference": 0.0,
+    "at": "alarms.failures"
+   }
+  },
+  "bad_sensors/lstm_physics": {
+   "numbers_compared": 12,
+   "missing": [],
+   "identical": true,
+   "hours": {
+    "largest_difference": 0.0,
+    "at": "alarms.median_lead_h"
+   },
+   "shares": {
+    "largest_difference": 0.0,
+    "at": "alarms.failures"
+   }
+  },
+  "bad_sensors/survival": {
+   "numbers_compared": 12,
+   "missing": [],
+   "identical": true,
+   "hours": {
+    "largest_difference": 0.0,
+    "at": "alarms.median_lead_h"
+   },
+   "shares": {
+    "largest_difference": 0.0,
+    "at": "alarms.failures"
+   }
+  },
+  "bad_sensors/tcn": {
+   "numbers_compared": 12,
+   "missing": [],
+   "identical": true,
+   "hours": {
+    "largest_difference": 0.0,
+    "at": "alarms.median_lead_h"
+   },
+   "shares": {
+    "largest_difference": 0.0,
+    "at": "alarms.failures"
+   }
+  },
+  "bad_sensors/transformer": {
+   "numbers_compared": 12,
+   "missing": [],
+   "identical": true,
+   "hours": {
+    "largest_difference": 0.0,
+    "at": "alarms.median_lead_h"
+   },
+   "shares": {
+    "largest_difference": 0.0,
+    "at": "alarms.failures"
+   }
+  }
+ }
+}

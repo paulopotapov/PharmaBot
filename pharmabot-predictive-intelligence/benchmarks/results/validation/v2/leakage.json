@@ -1,0 +1,80 @@
+{
+ "baseline": "00735b752eb3b0d20a62e02ae22865453b1a3de4",
+ "environment": {
+  "date": "2026-12-24T19:18:58+00:00",
+  "commit": "4e243182fd6165c59cec96259e070296e1b44538",
+  "dirty": true,
+  "command": "python /home/user/pharmabot/pharmabot-predictive-intelligence/benchmarks/validation/verify_v2.py leakage",
+  "python": "3.13.18",
+  "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "cores": 4,
+  "packages": {
+   "numpy": "2.5.5",
+   "scipy": "1.18.1",
+   "scikit-learn": "1.10.0",
+   "torch": "2.16.0",
+   "onnx": "1.24.0",
+   "onnxruntime": "1.32.0",
+   "skl2onnx": "1.21.0",
+   "onnxscript": "0.7.2"
+  }
+ },
+ "robots": {
+  "training": 168,
+  "validation": 36,
+  "test": 36
+ },
+ "robots in two splits": {
+  "training and validation": 0,
+  "training and test": 0,
+  "validation and test": 0
+ },
+ "largest gap to a normaliser fitted on the training robots, in standard deviations": 0.0,
+ "largest gap to one fitted on all robots": 0.03618661745978899,
+ "features that change when the future is removed": 0,
+ "features compared": 4864760,
+ "robots that appear in two fleets": 0,
+ "robots compared": 480,
+ "champion": "hybrid",
+ "lowest error on validation robots": "hybrid",
+ "lowest error on test robots": "hybrid",
+ "error of every model": {
+  "ensemble": {
+   "val": 72.30347442626953,
+   "test": 73.0494613647461
+  },
+  "gbm": {
+   "val": 73.39814758300781,
+   "test": 76.49675750732422
+  },
+  "gru": {
+   "val": 76.4496841430664,
+   "test": 76.30537414550781
+  },
+  "hybrid": {
+   "val": 70.65274047851562,
+   "test": 71.77987670898438
+  },
+  "lstm": {
+   "val": 78.34443664550781,
+   "test": 77.96697998046875
+  },
+  "lstm_physics": {
+   "val": 77.42425537109375,
+   "test": 77.36970520019531
+  },
+  "survival": {
+   "val": 82.02555847167969,
+   "test": 84.02469635009766
+  },
+  "tcn": {
+   "val": 78.0487289428711,
+   "test": 79.95222473144531
+  },
+  "transformer": {
+   "val": 78.37489318847656,
+   "test": 78.32061004638672
+  }
+ }
+}

@@ -1,0 +1,143 @@
+{
+ "model": "hybrid",
+ "windows": 200,
+ "largest_additivity_error_h": 1.2969970669018949e-05,
+ "seconds_per_explanation": 0.04153686249992461,
+ "life_returned_by_top_input_h": 456.87188720703125,
+ "life_returned_by_another_input_h": 22.5036563873291,
+ "rank_agreement_with_integrated_gradients": 0.9556666666666667,
+ "mean_share": {
+  "battery": {
+   "battery_soc": 0.0,
+   "battery_soh_pct": 0.22900766050937585,
+   "battery_res_mohm": 0.2972008741781946,
+   "battery_sag_v": 0.34447582936323706,
+   "battery_current_a": 0.005057663626627101,
+   "battery_temp_c": 0.10477760169763607,
+   "age": 0.0,
+   "operation": 0.017132844490274163,
+   "other": 0.0023475261346551954
+  },
+  "motor_left": {
+   "motor_left_vib_mms": 0.6266076561031254,
+   "motor_left_temp_c": 0.19257608183883423,
+   "motor_left_current_a": 0.09343220593204835,
+   "age": 0.005545100358606324,
+   "operation": 0.03868460340537851,
+   "other": 0.043154352362007174
+  },
+  "motor_right": {
+   "motor_right_vib_mms": 0.5014982742372637,
+   "motor_right_temp_c": 0.324185616964529,
+   "motor_right_current_a": 0.13819216978648452,
+   "age": 0.0023725510535420086,
+   "operation": 0.023605285780839612,
+   "other": 0.01014610217734121
+  },
+  "casters": {
+   "caster_vib_mms": 0.8540855996756975,
+   "caster_impact_g": 0.10073089506130568,
+   "age": 0.0014819744360296992,
+   "operation": 0.007993538669280577,
+   "other": 0.03570799215768638
+  },
+  "lidar": {
+   "lidar_jitter_pct": 0.7457294781149788,
+   "lidar_temp_c": 0.04731789277886746,
+   "lidar_signal_pct": 0.2047978195358872,
+   "age": 0.0,
+   "operation": 9.014253096678432e-06,
+   "other": 0.002145795317169839
+  },
+  "fan": {
+   "fan_rpm": 0.35323098594200936,
+   "fan_duty_pct": 0.6265735493148239,
+   "age": 0.0,
+   "operation": 0.010807489069836003,
+   "other": 0.009387975673330707
+  },
+  "controller": {
+   "ctrl_temp_c": 0.06926059667451563,
+   "ctrl_faults_ph": 0.09025042771570861,
+   "ctrl_comm_err_pct": 0.8404889756097758,
+   "age": 0.0,
+   "operation": 0.0,
+   "other": 0.0
+  },
+  "computer": {
+   "cpu_temp_c": 0.05103039469961826,
+   "cpu_load_pct": 0.0883423978528197,
+   "mem_used_pct": 0.15093992787350316,
+   "age": 0.0,
+   "operation": 0.044930238562765096,
+   "other": 0.6647570410112938
+  }
+ },
+ "permutation_importance_h": {
+  "battery": {
+   "battery_soc": 0.0594329833984375,
+   "battery_soh_pct": 32.72222900390625,
+   "battery_res_mohm": 61.121063232421875,
+   "battery_sag_v": 75.84909057617188,
+   "battery_current_a": 0.38780975341796875,
+   "battery_temp_c": 21.1739501953125,
+   "age": 58.85943603515625,
+   "operation": 35.763755798339844,
+   "other": 43.90855407714844
+  },
+  "motor_left": {
+   "motor_left_vib_mms": 149.5325164794922,
+   "motor_left_temp_c": 16.620887756347656,
+   "motor_left_current_a": 16.88805389404297,
+   "age": 69.24742126464844,
+   "operation": 30.622962951660156,
+   "other": 33.18236541748047
+  },
+  "motor_right": {
+   "motor_right_vib_mms": 119.22038269042969,
+   "motor_right_temp_c": 27.97759246826172,
+   "motor_right_current_a": 24.76744842529297,
+   "age": 69.4793701171875,
+   "operation": 23.389907836914062,
+   "other": 11.005325317382812
+  },
+  "casters": {
+   "caster_vib_mms": 188.24658203125,
+   "caster_impact_g": 11.912185668945312,
+   "age": 42.645423889160156,
+   "operation": 29.30278778076172,
+   "other": 17.456863403320312
+  },
+  "lidar": {
+   "lidar_jitter_pct": 175.7350311279297,
+   "lidar_temp_c": 2.0464439392089844,
+   "lidar_signal_pct": 24.874340057373047,
+   "age": 39.279911041259766,
+   "operation": 3.6265335083007812,
+   "other": -2.864940643310547
+  },
+  "fan": {
+   "fan_rpm": 173.65115356445312,
+   "fan_duty_pct": 110.39337158203125,
+   "age": 48.736106872558594,
+   "operation": 2.79571533203125,
+   "other": 16.1732177734375
+  },
+  "controller": {
+   "ctrl_temp_c": 8.526573181152344,
+   "ctrl_faults_ph": 15.439666748046875,
+   "ctrl_comm_err_pct": 189.9739990234375,
+   "age": 46.297821044921875,
+   "operation": 1.8159294128417969,
+   "other": 9.545425415039062
+  },
+  "computer": {
+   "cpu_temp_c": 3.0127830505371094,
+   "cpu_load_pct": 22.896446228027344,
+   "mem_used_pct": 17.253128051757812,
+   "age": 27.013145446777344,
+   "operation": 99.06090545654297,
+   "other": 129.22024536132812
+  }
+ }
+}

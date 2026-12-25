@@ -1,0 +1,267 @@
+{
+ "baseline": "00735b752eb3b0d20a62e02ae22865453b1a3de4",
+ "environment": {
+  "date": "2026-12-24T19:52:59+00:00",
+  "commit": "4e243182fd6165c59cec96259e070296e1b44538",
+  "dirty": true,
+  "command": "python benchmarks/validation/traceability.py",
+  "python": "3.13.18",
+  "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "cores": 4,
+  "packages": {
+   "numpy": "2.5.5",
+   "scipy": "1.18.1",
+   "scikit-learn": "1.10.0",
+   "torch": "2.16.0",
+   "onnx": "1.24.0",
+   "onnxruntime": "1.32.0",
+   "skl2onnx": "1.21.0",
+   "onnxscript": "0.7.2"
+  }
+ },
+ "tables_match_their_files": true,
+ "tables": {
+  "README.md": [
+   "summary"
+  ],
+  "docs/cards/anomaly-model.md": [
+   "anomalies",
+   "faults"
+  ],
+  "docs/cards/dataset.md": [
+   "data-facts",
+   "channels"
+  ],
+  "docs/cards/prognosis-model.md": [
+   "life",
+   "alarms",
+   "components",
+   "seeds",
+   "conditions"
+  ],
+  "docs/reports/benchmark-report.md": [
+   "life",
+   "alarms",
+   "seeds",
+   "conditions",
+   "conditions-models",
+   "anomalies",
+   "faults",
+   "explanations",
+   "drivers",
+   "speed",
+   "policies"
+  ],
+  "docs/reports/case-study.md": [
+   "summary",
+   "policies"
+  ],
+  "docs/reports/white-paper.md": [
+   "life",
+   "anomalies",
+   "explanations",
+   "policies",
+   "conditions"
+  ],
+  "docs/robot-integration.md": [
+   "channels"
+  ]
+ },
+ "sentences": [
+  {
+   "document": "performance.md",
+   "claim": "one replica, 60 to 76 s: 1,380 to 1,500 samples scored per second",
+   "raw": [
+    1376.3,
+    1403.75,
+    1494.6
+   ],
+   "verdict": "agrees"
+  },
+  {
+   "document": "performance.md",
+   "claim": "one replica, 60 to 76 s: delay 5 to 7 s",
+   "raw": [
+    5.25,
+    6.21,
+    7.12
+   ],
+   "verdict": "agrees"
+  },
+  {
+   "document": "performance.md",
+   "claim": "one replica, 60 to 76 s: fleet request 5 to 10 ms",
+   "raw": [
+    5.1,
+    7.35,
+    9.7
+   ],
+   "verdict": "agrees"
+  },
+  {
+   "document": "performance.md",
+   "claim": "four replicas, 111 to 303 s: 1,350 to 1,590 samples scored per second",
+   "raw": [
+    1353.8,
+    1444.2,
+    1588.8
+   ],
+   "verdict": "agrees"
+  },
+  {
+   "document": "performance.md",
+   "claim": "four replicas, 111 to 303 s: delay typically 2 s, up to 9 s",
+   "raw": [
+    1.5,
+    2.25,
+    9.45
+   ],
+   "verdict": "agrees"
+  },
+  {
+   "document": "performance.md",
+   "claim": "four replicas, 111 to 303 s: fleet request 5 to 42 ms",
+   "raw": [
+    4.9,
+    8.8,
+    42.1
+   ],
+   "verdict": "agrees"
+  },
+  {
+   "document": "performance.md",
+   "claim": "about 1,500 messages stored per second",
+   "raw": [
+    1382.8,
+    1496.8,
+    1617.7
+   ],
+   "verdict": "agrees"
+  },
+  {
+   "document": "performance.md",
+   "claim": "three replicas after 86 s, four after 101 s",
+   "raw": [
+    86,
+    101
+   ],
+   "verdict": "agrees"
+  },
+  {
+   "document": "performance.md",
+   "claim": "a delay of about 490 s in the first 10 seconds",
+   "raw": [
+    492.65,
+    494.745,
+    496.84
+   ],
+   "verdict": "agrees"
+  },
+  {
+   "document": "test-report.md",
+   "claim": "105 unit tests, 7 in Docker Compose and 11 of the interface passed",
+   "raw": [
+    23,
+    8,
+    19,
+    8,
+    7,
+    34,
+    6,
+    7,
+    11
+   ],
+   "verdict": "agrees"
+  },
+  {
+   "document": "test-report.md",
+   "claim": "inference went from 1 to 4 replicas and ingest from 1 to 2",
+   "raw": [
+    [
+     1,
+     4.0,
+     4
+    ],
+    [
+     1,
+     2.0,
+     2
+    ]
+   ],
+   "verdict": "agrees"
+  },
+  {
+   "document": "test-report.md",
+   "claim": "no sideways scrolling at 1440 and 390 px, no page errors",
+   "raw": null,
+   "verdict": "no raw data in the repository"
+  },
+  {
+   "document": "benchmark-report.md",
+   "claim": "11 methods and 2 averages of them for remaining life",
+   "raw": [
+    11,
+    2
+   ],
+   "verdict": "agrees"
+  },
+  {
+   "document": "benchmark-report.md",
+   "claim": "each network trained three times: mean and spread",
+   "raw": "only the mean and the spread were kept, not the single runs",
+   "verdict": "no raw data in the repository"
+  },
+  {
+   "document": "benchmark-report.md",
+   "claim": "speed: one window at a time",
+   "raw": "true for the two time columns; windows per second were measured with 256 windows a call, which the page does not say",
+   "verdict": "misleading"
+  },
+  {
+   "document": "benchmark-report.md",
+   "claim": "a single GRU is ten times faster",
+   "raw": 10.574540452216443,
+   "verdict": "agrees"
+  },
+  {
+   "document": "prognosis-model.md",
+   "claim": "battery ranges hold less often than 80%",
+   "raw": 0.7017841971112999,
+   "verdict": "agrees"
+  },
+  {
+   "document": "white-paper.md, case-study.md",
+   "claim": "version 1: 82.8% overall, 65.1% in the last 30 days",
+   "raw": [
+    0.8284394106954455,
+    0.6505406676069582
+   ],
+   "verdict": "agrees"
+  },
+  {
+   "document": "white-paper.md",
+   "claim": "integrated gradients rank the inputs in nearly the same order",
+   "raw": 0.9556666666666667,
+   "verdict": "agrees"
+  },
+  {
+   "document": "Makefile",
+   "claim": "retraining takes about 45 minutes on 4 cores",
+   "raw": "55 processor minutes for the networks with seed 0 alone",
+   "verdict": "plausible"
+  },
+  {
+   "document": "evaluation.json",
+   "claim": "the bundle holds the same numbers as the raw files",
+   "raw": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "verdict": "agrees"
+  }
+ ]
+}

@@ -1,0 +1,83 @@
+{
+ "baseline": "00735b752eb3b0d20a62e02ae22865453b1a3de4",
+ "environment": {
+  "date": "2026-12-24T20:35:07+00:00",
+  "commit": "4e243182fd6165c59cec96259e070296e1b44538",
+  "dirty": true,
+  "command": "python /home/user/pharmabot/pharmabot-predictive-intelligence/benchmarks/validation/verify_v2.py policies",
+  "python": "3.13.18",
+  "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "cores": 4,
+  "packages": {
+   "numpy": "2.5.5",
+   "scipy": "1.18.1",
+   "scikit-learn": "1.10.0",
+   "torch": "2.16.0",
+   "onnx": "1.24.0",
+   "onnxruntime": "1.32.0",
+   "skl2onnx": "1.21.0",
+   "onnxscript": "0.7.2"
+  }
+ },
+ "tolerance": {
+  "hours": 0.0101,
+  "shares": 0.0005
+ },
+ "reproduced": true,
+ "numbers_compared": 168,
+ "rows": {
+  "corrective": {
+   "numbers_compared": 7,
+   "missing": [],
+   "identical": true,
+   "hours": {
+    "largest_difference": 0.0,
+    "at": null
+   },
+   "shares": {
+    "largest_difference": 0.0,
+    "at": "availability"
+   }
+  },
+  "preventive": {
+   "numbers_compared": 8,
+   "missing": [],
+   "identical": true,
+   "hours": {
+    "largest_difference": 0.0,
+    "at": null
+   },
+   "shares": {
+    "largest_difference": 0.0,
+    "at": "age_share"
+   }
+  },
+  "predictive": {
+   "numbers_compared": 9,
+   "missing": [],
+   "identical": true,
+   "hours": {
+    "largest_difference": 0.0,
+    "at": "life_h"
+   },
+   "shares": {
+    "largest_difference": 0.0,
+    "at": "availability"
+   }
+  },
+  "tuning": {
+   "numbers_compared": 144,
+   "missing": [],
+   "identical": true,
+   "hours": {
+    "largest_difference": 0.0,
+    "at": "10.life_h"
+   },
+   "shares": {
+    "largest_difference": 0.0,
+    "at": "0.availability"
+   }
+  }
+ }
+}

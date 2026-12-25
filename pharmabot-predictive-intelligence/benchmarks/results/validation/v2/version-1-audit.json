@@ -1,0 +1,114 @@
+{
+ "audited_commit": "0a6209f5b5c9915a35cb091d8dee90dda7935e69",
+ "environment": {
+  "date": "2026-12-24T19:04:35+00:00",
+  "commit": "4e243182fd6165c59cec96259e070296e1b44538",
+  "dirty": true,
+  "command": "python /home/user/pharmabot/pharmabot-predictive-intelligence/benchmarks/validation/verify_v1_audit.py",
+  "python": "3.13.18",
+  "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "cores": 4,
+  "packages": {
+   "numpy": "2.5.5",
+   "scipy": "1.18.1",
+   "scikit-learn": "1.10.0",
+   "torch": "2.16.0",
+   "onnx": "1.24.0",
+   "onnxruntime": "1.32.0",
+   "skl2onnx": "1.21.0",
+   "onnxscript": "0.7.2"
+  }
+ },
+ "simulated": true,
+ "models": {
+  "ensemble": {
+   "stage": "archived",
+   "mae_stored_h": 73.45407104492188,
+   "mae_last30d_h": 73.45407104492188,
+   "brier": 0.01287697721272707,
+   "calibration_error": 0.0018211799444969015,
+   "coverage_all": 0.8265708220518883,
+   "coverage_last30d": 0.6397978373295722
+  },
+  "gbm": {
+   "stage": "archived",
+   "mae_stored_h": 70.08877563476562,
+   "mae_last30d_h": 70.08877563476562,
+   "brier": 0.013453397899866104,
+   "calibration_error": 0.0071503605085932445,
+   "coverage_all": 0.8380620066353964,
+   "coverage_last30d": 0.6805594734367654
+  },
+  "hybrid": {
+   "stage": "champion",
+   "mae_stored_h": 70.2261734008789,
+   "mae_last30d_h": 70.2261734008789,
+   "brier": 0.012305395677685738,
+   "calibration_error": 0.0016882280217793502,
+   "coverage_all": 0.8284394106954455,
+   "coverage_last30d": 0.6505406676069582,
+   "by_true_life": {
+    "0-72 h": {
+     "windows": 4073,
+     "mae_h": 35.6694450378418,
+     "bias_h": 30.460983276367188,
+     "coverage": 0.7527620918242082
+    },
+    "72-168 h": {
+     "windows": 5514,
+     "mae_h": 47.659934997558594,
+     "bias_h": 30.831388473510742,
+     "coverage": 0.7522669568371418
+    },
+    "168-336 h": {
+     "windows": 9771,
+     "mae_h": 70.33492279052734,
+     "bias_h": 41.54161834716797,
+     "coverage": 0.7201924060996827
+    },
+    "336-720 h": {
+     "windows": 23182,
+     "mae_h": 81.619384765625,
+     "bias_h": 20.411449432373047,
+     "coverage": 0.5790268311621085
+    }
+   },
+   "coverage_last30d_by_component": {
+    "battery": 0.5545060999606454,
+    "motor_left": 0.642087589198265,
+    "motor_right": 0.654401744344508,
+    "casters": 0.580189959294437,
+    "lidar": 0.8474280732345248,
+    "fan": 0.7237230152176477
+   }
+  },
+  "lstm": {
+   "stage": "archived",
+   "mae_stored_h": 76.20256042480469,
+   "mae_last30d_h": 76.20255279541016,
+   "brier": 0.013599974103271961,
+   "calibration_error": 0.0037313814458084554,
+   "coverage_all": 0.8214290254102633,
+   "coverage_last30d": 0.6322284908321579
+  },
+  "lstm_physics": {
+   "stage": "archived",
+   "mae_stored_h": 74.89569854736328,
+   "mae_last30d_h": 74.89569854736328,
+   "brier": 0.013754462823271751,
+   "calibration_error": 0.004031901301799212,
+   "coverage_all": 0.8272508866262441,
+   "coverage_last30d": 0.6514574518100611
+  },
+  "transformer": {
+   "stage": "archived",
+   "mae_stored_h": 78.46710205078125,
+   "mae_last30d_h": 78.46710205078125,
+   "brier": 0.014056723564863205,
+   "calibration_error": 0.0037430564153885836,
+   "coverage_all": 0.8303652010321728,
+   "coverage_last30d": 0.6382933709449929
+  }
+ }
+}
