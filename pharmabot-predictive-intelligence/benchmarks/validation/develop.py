@@ -2,7 +2,7 @@
 
     python benchmarks/validation/develop.py point             task B, corrections, other losses
     python benchmarks/validation/develop.py thresholds MODEL  task B, when to act on a forecast
-    python benchmarks/validation/develop.py ages              task B, are old parts forecast worse?
+    python benchmarks/validation/develop.py ages              task B, old parts and what helps them
     python benchmarks/validation/develop.py ranges MODEL      task C, kinds of ranges
     python benchmarks/validation/develop.py costs             task D, time, memory and size
     python benchmarks/validation/develop.py models            task D, which model to serve
@@ -17,12 +17,23 @@ from __future__ import annotations
 import json
 import sys
 from collections.abc import Callable
+from dataclasses import replace
 from functools import cache
 
 import numpy as np
 from answers import available, life, members_of, risk, spread
 from common import RESULTS, environment, save
-from fleets import ALL, CALIBRATION, CHANGED, DEVELOPMENT, MEMBERS, Fleet, model_file, registry
+from fleets import (
+    ALL,
+    CALIBRATION,
+    CHANGED,
+    DEVELOPMENT,
+    MEMBERS,
+    OLDER,
+    Fleet,
+    model_file,
+    registry,
+)
 from methods import (
     POINT,
     RANGES,
@@ -37,19 +48,19 @@ from methods import (
 from pharmabot_features.outputs import Prognosis, apply_intervals, calibrate, look_up
 from pharmabot_ml import assessment as A
 from pharmabot_ml.calibration import fit_life_table
-from pharmabot_ml.combine import average
-from pharmabot_ml.dataset import SHIFTED, Labels, Split, gather, join, simulate, summary
-from pharmabot_ml.evaluate import alarm_metrics, fit_calibration
+from pharmabot_ml.combine import average, component_weights
+from pharmabot_ml.dataset import SHIFTED, Labels, Split, gather, join, summary
+from pharmabot_ml.evaluate import alarm_metrics, alarm_table, fit_calibration
 from pharmabot_mlops.evaluation import resources
 from pharmabot_mlops.gate import judge_prognosis, limits, verdict
 from pharmabot_sim.spec import COMPONENT_KEYS, N_COMPONENTS, RUL_CAP_H
-from scipy.optimize import nnls
 from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.model_selection import GroupKFold
 
 USUAL = tuple(CALIBRATION)  # the calibration fleets of the product
 MILD = (*USUAL, *CHANGED)  # the same and five that differ a little
 RESAMPLES = 1000
+ROUNDS = 3  # the stopwatch runs again after everything else was measured
 EQUIVALENT_H = 2.0  # models this close in error are equal, and the fastest one wins (protocol)
 CHOSEN = "life table"  # the correction and the range of the product
 Answers = Callable[[Fleet], tuple[np.ndarray, np.ndarray]]  # raw hours, uncalibrated risk
@@ -93,7 +104,7 @@ TRAINED = (
     "gbm_near6", "gbm_near20",
     "gbm_quantiles:0.5", "gbm_quantiles:0.4", "gbm_quantiles:0.25",
     "survival:0.4", "survival:0.3",
-    "gbm_more", "gbm_varied", "gru_varied", "pair_varied",
+    "gbm_more", "gbm_varied", "gru_varied", "pair_varied", "mixture_varied",
 )  # fmt: skip
 
 
@@ -171,33 +182,78 @@ def thresholds(model: str) -> None:
 
 
 AGES = ((0, 2000), (2000, 4000), (4000, 6000), (6000, 9000))
-OLD = {
-    "hybrid": "hybrid",
-    "pair, new parts only": "gru_new_parts_varied+gbm_new_parts_varied",
-    "pair": "pair_varied",
+OLD_PART_H = 5000
+TREATMENTS = {
+    # the models inside, calibration robots, a table of their own for old parts?
+    "hybrid": ("hybrid", USUAL, False),
+    "trained on new parts only": ("gru_new_parts_varied gbm_new_parts_varied", USUAL, False),
+    "trained on older robots too": ("gru_varied gbm_varied", USUAL, False),
+    "calibrated on older robots too": ("gru_varied gbm_varied", (*USUAL, *OLDER), False),
+    "with a table for old parts": ("gru_varied gbm_varied", (*USUAL, *OLDER), True),
 }
 
 
+def by_age(answers: Answers, source: tuple[str, ...]) -> Callable[[str], A.Scored]:
+    """One table for parts that worked less than OLD_PART_H hours and one for the others."""
+    raw, p = (pooled(source, lambda f, i=i: answers(f)[i]) for i in (0, 1))
+    old, y = pooled(source, lambda f: f.age) >= OLD_PART_H, labels(source)
+    scale = fit_calibration(p, y)
+    tables = [
+        fit_life_table(raw, Labels(y.rul_h, y.fails, y.known & part, y.known_risk & part))
+        for part in (~old, old)
+    ]
+
+    def on(key: str) -> A.Scored:
+        f = fleet(key)
+        (raw, p), worn = answers(f), f.age >= OLD_PART_H
+        young, aged = (
+            [look_up(raw / RUL_CAP_H, t, k) for k in ("life_h", "low_h", "high_h")] for t in tables
+        )
+        columns = (np.where(worn, b, a) for a, b in zip(young, aged, strict=True))
+        return scored(f, *columns, calibrate(p, scale))
+
+    return on
+
+
 def ages() -> None:
-    """Bias in the final 72 hours by age of the part, on robots that have worked for 6,000 hours."""
-    f, h = fleet("dev_later"), simulate(ALL["dev_later"])
-    age, out = h.age_h[f.split.robot, f.split.hour], {}
-    for name, model in OLD.items():
-        s = as_product(average_of(model))("dev_later")
-        rows = {}
+    """Bias in the final 72 hours and failures announced a day ahead by age of the part, on robots
+    that have worked for 6,000 hours, and what each remedy does to robots with new parts."""
+    f, out = fleet("dev_later"), {}
+    age, at_failure = f.age, f.age + f.y.rul_h
+    for name, (inside, source, split) in TREATMENTS.items():
+        members = inside.split()
+        answers = average_of(inside)
+        if len(members) > 1:
+            answers = mixture_of(members, per_component("weights", members))
+        on = by_age(answers, source) if split else as_product(answers, source)
+        s, new, rows = on("dev_later"), A.summary(on("dev_new_robots")), {}
         for a, b in AGES:
             part = s.final72h & (age >= a) & (age < b)
-            table = s.by_robot(s.error, part)
-            draws = A.ratio(table, A.resamples(len(s.names), RESAMPLES, 0), False)
+            weights = A.resamples(len(s.names), RESAMPLES, 0)
+            life = f.y.known & (at_failure >= a) & (at_failure < b)
+            t = alarm_table(s.p.risk, replace(f.y, known=life), s.robot, s.hour)
+            told = t["warned"], t["failures"]
             rows[f"{a}-{b}"] = {
                 "windows": int(part.sum()),
                 "bias_final72h_h": float(s.error[part].mean()),
-                "interval": A.interval(draws),
+                "interval": A.interval(A.ratio(s.by_robot(s.error, part), weights, False)),
                 "overestimate_rate": float((s.error[part] > A.OVERESTIMATE_H).mean()),
+                "failures": int(told[1].sum()),
+                "warned_a_day_ahead": float(told[0].sum() / told[1].sum()),
+                "warned_interval": A.interval(A.ratio(told, weights, False)),
             }
-        out[name] = {"model": model, "ages_h": rows}
-        print(f"{name:24}", " | ".join(f"{k}: {r['bias_final72h_h']:+.1f} ({r['windows']})"
-                                      for k, r in rows.items()), flush=True)  # fmt: skip
+        parts = new["per_component"]
+        out[name] = {
+            "members": members, "calibrated_on": source, "own_table_from_h": OLD_PART_H * split,
+            "ages_h": rows,
+            "new_robots": {k: parts[k] for k in ("coverage_last30d", "bias_final72h_h")},
+        }  # fmt: skip
+        cover, bias = (list(parts[k].values()) for k in ("coverage_last30d", "bias_final72h_h"))
+        print(f"{name:36}", " | ".join(f"{k}: {r['bias_final72h_h']:+.1f} ({r['windows']})"
+                                      for k, r in rows.items()),
+              "| announced", " ".join(f"{r['warned_a_day_ahead']:.1%}" for r in rows.values()),
+              f"| new robots: holds {min(cover):.1%} to {max(cover):.1%}, "
+              f"worst bias {max(bias, key=abs):+.1f}", flush=True)  # fmt: skip
     save("development/ages", {"environment": environment(), "simulated": True,
                               "fleet": "dev_later", "models": rounded(out)})  # fmt: skip
 
@@ -389,14 +445,12 @@ def per_component(kind: str, members: list[str]) -> np.ndarray:
     """Weights (component, member) fitted on the calibration robots. `single` picks one model for
     every component, `weights` mixes them without negative weights."""
     parts, true, near = near_failure(tuple(members))
+    if kind == "weights":
+        return component_weights(parts, labels(USUAL)).T
     out = np.zeros((N_COMPONENTS, len(members)))
     for c in range(N_COMPONENTS):
         x, y = parts[near[:, c], c], true[near[:, c], c]
-        if kind == "single":
-            out[c, np.abs(x - y[:, None]).mean(0).argmin()] = 1
-        else:
-            w, _ = nnls(x, y)
-            out[c] = w / w.sum()
+        out[c, np.abs(x - y[:, None]).mean(0).argmin()] = 1
     return out
 
 
@@ -433,6 +487,9 @@ def candidates() -> dict[str, tuple[list[str], Answers, dict]]:
                          for c, r in zip(COMPONENT_KEYS, w, strict=True)}  # fmt: skip
                 name = f"by component, {kind}{label}{tag}"
                 out[name] = (used, mixture_of(group, w), {"weights": table})
+    if model_file("mixture_varied").exists():  # this one won and was then built as one file
+        members, _, more = out.pop("by component, weights, gru and gbm_varied")
+        out["mixture_varied"] = (members, average_of("mixture_varied"), more)
     return out
 
 
@@ -445,9 +502,9 @@ def version_2(key: str) -> A.Scored:
     return scored(f, raw, np.minimum(low, raw), np.maximum(high, raw), p)
 
 
-def as_product(answers: Answers) -> Callable[[str], A.Scored]:
+def as_product(answers: Answers, source: tuple[str, ...] = USUAL) -> Callable[[str], A.Scored]:
     """A model with the correction, the ranges and the risk scale of the product."""
-    y, parts = labels(USUAL), [answers(fleet(n)) for n in USUAL]
+    y, parts = labels(source), [answers(fleet(n)) for n in source]
     raw, p = (np.concatenate([a[i] for a in parts]) for i in (0, 1))
     table, scale = fit_life_table(raw, y), fit_calibration(p, y)
 
@@ -460,21 +517,27 @@ def as_product(answers: Answers) -> Callable[[str], A.Scored]:
 
 
 def costs() -> None:
-    """Time, memory and size of the ONNX graph behind every candidate, on a quiet machine. The
-    mixtures by component have no graph; they cost what the plain average of their members does."""
+    """Time, memory and size of the ONNX graph behind every candidate, on a quiet machine. Those
+    without a file cost what the plain average of their members does. Other tenants of the host
+    can only slow a run down, so the fastest of several rounds counts."""
     f = fleet("dev_new_robots")
     pick = np.linspace(0, len(f.split.hour) - 1, 64).astype(int)
     windows = gather(f.x, Split(f.split.robot[pick], f.split.hour[pick]))
-    done: dict[tuple[str, ...], dict] = {}
-    out = {}
+    graphs, out = {}, {}
     for name, (members, *_) in candidates().items():
-        files = [model_file(m).read_bytes() for m in members]
-        if tuple(members) not in done:
-            blob = average(files) if len(files) > 1 else files[0]
-            done[tuple(members)] = resources(blob, windows)
-        out[name] = {"members": members} | done[tuple(members)]
-        print(f"{name:40}", " ".join(f"{k} {v:.4g}" for k, v in done[tuple(members)].items()),
-              flush=True)  # fmt: skip
+        file = model_file(name)
+        graphs[name] = file.read_bytes() if file.exists() else average(
+            [model_file(m).read_bytes() for m in members]
+        )  # fmt: skip
+    once = dict.fromkeys(graphs.values())  # some candidates are the same graph
+    rounds = [{g: resources(g, windows) for g in once} for _ in range(ROUNDS)]
+    for name, g in graphs.items():
+        best = {k: (max if k == "windows_per_second" else min)(r[g][k] for r in rounds)
+                for k in rounds[0][g]}  # fmt: skip
+        speeds = [r[g]["latency_ms_p50"] for r in rounds]
+        out[name] = best | {"latency_ms_p50_by_round": speeds}
+        print(f"{name:40}", " ".join(f"{k} {v:.4g}" for k, v in best.items()),
+              f"slowest round {max(speeds):.3f} ms", flush=True)  # fmt: skip
     save("development/costs", {"environment": environment(), "simulated": True,
                                "models": rounded(out)})  # fmt: skip
 
@@ -531,8 +594,8 @@ def models() -> None:
             d = A.distributions(s, draws[key])
             hybrid.setdefault(key, d)  # the first candidate
             results[key] = facts(s, d) | {
-                "against_champion": rounded(A.paired(d, shipped[key])),
-                "against_hybrid": rounded(A.paired(d, hybrid[key])),
+                "against_champion": gaps(d, shipped[key]),
+                "against_hybrid": gaps(d, hybrid[key]),
             }
             if key == "dev_new_robots":
                 error[name] = d["mae_last30d_h"]
@@ -558,6 +621,11 @@ def models() -> None:
 
 def facts(s: A.Scored, d: dict[str, np.ndarray]) -> dict:
     return rounded(A.summary(s) | {"confidence_95": A.confidence(d)})
+
+
+def gaps(d: dict[str, np.ndarray], other: dict[str, np.ndarray]) -> dict:
+    """Paired differences over all components."""
+    return rounded({k: v for k, v in A.paired(d, other).items() if "/" not in k})
 
 
 if __name__ == "__main__":

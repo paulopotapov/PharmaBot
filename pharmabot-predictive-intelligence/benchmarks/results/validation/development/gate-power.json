@@ -1,0 +1,290 @@
+{
+ "environment": {
+  "date": "2026-12-25T00:32:01+00:00",
+  "commit": "c32667ba2a7620b72b77830fc4c105162e037c07",
+  "dirty": true,
+  "command": "python benchmarks/validation/power.py mixture_varied gbm_varied hybrid",
+  "python": "3.13.18",
+  "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "cores": 4,
+  "packages": {
+   "numpy": "2.5.5",
+   "scipy": "1.18.1",
+   "scikit-learn": "1.10.0",
+   "torch": "2.16.0",
+   "onnx": "1.24.0",
+   "onnxruntime": "1.32.0",
+   "skl2onnx": "1.21.0",
+   "onnxscript": "0.7.2"
+  }
+ },
+ "simulated": true,
+ "fleets_per_size": 200,
+ "gates": {
+  "component_coverage": {
+   "low": 0.75,
+   "high": 0.85,
+   "min_lives": 100
+  },
+  "near_failure_bias": {
+   "fleet_h": 5,
+   "component_h": 10
+  },
+  "detection": {
+   "pr_auc": 0.9,
+   "pr_auc_loss": 0.01,
+   "warned": 0.97,
+   "warned_loss": 0.01,
+   "false_alarms": 0.1
+  },
+  "interval": {
+   "width_h": 260,
+   "score_excess": 0.02
+  },
+  "shift": {
+   "coverage_low": 0.7,
+   "coverage_high": 0.9,
+   "component_coverage_low": 0.6,
+   "bias_h": 15,
+   "pr_auc_loss": 0.01
+  },
+  "resources": {
+   "latency_ms_p95": 5,
+   "windows_per_second": 2000,
+   "memory_mb": 200,
+   "file_mb": 20
+  }
+ },
+ "models": {
+  "version 2 as shipped": {
+   "40 and 40": {
+    "robots": 40,
+    "shifted_robots": 40,
+    "passes": 0.0,
+    "stopped_by": {
+     "component coverage": 1.0,
+     "near-failure bias": 1.0,
+     "distribution shift": 1.0
+    }
+   },
+   "100 and 40": {
+    "robots": 100,
+    "shifted_robots": 40,
+    "passes": 0.0,
+    "stopped_by": {
+     "component coverage": 1.0,
+     "near-failure bias": 1.0,
+     "distribution shift": 1.0
+    }
+   },
+   "200 and 80": {
+    "robots": 200,
+    "shifted_robots": 80,
+    "passes": 0.0,
+    "stopped_by": {
+     "near-failure bias": 1.0,
+     "distribution shift": 1.0,
+     "component coverage": 0.875
+    }
+   },
+   "400 and 150": {
+    "robots": 400,
+    "shifted_robots": 150,
+    "passes": 0.0,
+    "stopped_by": {
+     "near-failure bias": 1.0,
+     "distribution shift": 1.0,
+     "component coverage": 0.81
+    }
+   },
+   "600 and 200": {
+    "robots": 600,
+    "shifted_robots": 200,
+    "passes": 0.0,
+    "stopped_by": {
+     "near-failure bias": 1.0,
+     "distribution shift": 1.0,
+     "component coverage": 0.895
+    }
+   },
+   "1000 and 400": {
+    "robots": 1000,
+    "shifted_robots": 400,
+    "passes": 0.0,
+    "stopped_by": {
+     "near-failure bias": 1.0,
+     "distribution shift": 1.0,
+     "component coverage": 0.92
+    }
+   }
+  },
+  "mixture_varied": {
+   "40 and 40": {
+    "robots": 40,
+    "shifted_robots": 40,
+    "passes": 0.0,
+    "stopped_by": {
+     "component coverage": 1.0,
+     "failure detection": 0.025,
+     "near-failure bias": 0.02,
+     "distribution shift": 0.01
+    }
+   },
+   "100 and 40": {
+    "robots": 100,
+    "shifted_robots": 40,
+    "passes": 0.0,
+    "stopped_by": {
+     "component coverage": 1.0,
+     "near-failure bias": 0.02,
+     "distribution shift": 0.01
+    }
+   },
+   "200 and 80": {
+    "robots": 200,
+    "shifted_robots": 80,
+    "passes": 0.94,
+    "stopped_by": {
+     "component coverage": 0.06
+    }
+   },
+   "400 and 150": {
+    "robots": 400,
+    "shifted_robots": 150,
+    "passes": 1.0,
+    "stopped_by": {}
+   },
+   "600 and 200": {
+    "robots": 600,
+    "shifted_robots": 200,
+    "passes": 1.0,
+    "stopped_by": {}
+   },
+   "1000 and 400": {
+    "robots": 1000,
+    "shifted_robots": 400,
+    "passes": 1.0,
+    "stopped_by": {}
+   }
+  },
+  "gbm_varied": {
+   "40 and 40": {
+    "robots": 40,
+    "shifted_robots": 40,
+    "passes": 0.0,
+    "stopped_by": {
+     "component coverage": 1.0,
+     "distribution shift": 0.225,
+     "failure detection": 0.185,
+     "near-failure bias": 0.03
+    }
+   },
+   "100 and 40": {
+    "robots": 100,
+    "shifted_robots": 40,
+    "passes": 0.0,
+    "stopped_by": {
+     "component coverage": 1.0,
+     "distribution shift": 0.225,
+     "near-failure bias": 0.095,
+     "failure detection": 0.005
+    }
+   },
+   "200 and 80": {
+    "robots": 200,
+    "shifted_robots": 80,
+    "passes": 0.58,
+    "stopped_by": {
+     "near-failure bias": 0.32,
+     "component coverage": 0.095,
+     "distribution shift": 0.04
+    }
+   },
+   "400 and 150": {
+    "robots": 400,
+    "shifted_robots": 150,
+    "passes": 0.775,
+    "stopped_by": {
+     "near-failure bias": 0.21,
+     "component coverage": 0.01,
+     "distribution shift": 0.005
+    }
+   },
+   "600 and 200": {
+    "robots": 600,
+    "shifted_robots": 200,
+    "passes": 0.815,
+    "stopped_by": {
+     "near-failure bias": 0.185
+    }
+   },
+   "1000 and 400": {
+    "robots": 1000,
+    "shifted_robots": 400,
+    "passes": 0.895,
+    "stopped_by": {
+     "near-failure bias": 0.105
+    }
+   }
+  },
+  "hybrid": {
+   "40 and 40": {
+    "robots": 40,
+    "shifted_robots": 40,
+    "passes": 0.0,
+    "stopped_by": {
+     "component coverage": 1.0,
+     "distribution shift": 0.885,
+     "near-failure bias": 0.045
+    }
+   },
+   "100 and 40": {
+    "robots": 100,
+    "shifted_robots": 40,
+    "passes": 0.0,
+    "stopped_by": {
+     "component coverage": 1.0,
+     "distribution shift": 0.885,
+     "near-failure bias": 0.045
+    }
+   },
+   "200 and 80": {
+    "robots": 200,
+    "shifted_robots": 80,
+    "passes": 0.025,
+    "stopped_by": {
+     "distribution shift": 0.975,
+     "component coverage": 0.125,
+     "near-failure bias": 0.025
+    }
+   },
+   "400 and 150": {
+    "robots": 400,
+    "shifted_robots": 150,
+    "passes": 0.02,
+    "stopped_by": {
+     "distribution shift": 0.975,
+     "component coverage": 0.03
+    }
+   },
+   "600 and 200": {
+    "robots": 600,
+    "shifted_robots": 200,
+    "passes": 0.005,
+    "stopped_by": {
+     "distribution shift": 0.995,
+     "component coverage": 0.005
+    }
+   },
+   "1000 and 400": {
+    "robots": 1000,
+    "shifted_robots": 400,
+    "passes": 0.005,
+    "stopped_by": {
+     "distribution shift": 0.995
+    }
+   }
+  }
+ }
+}

@@ -9,8 +9,8 @@ The limits marked *directive* were set by the Technical Lead. The others are pro
 | Role | Seeds | Used to |
 |---|---|---|
 | Training | 1234, the version 2 fleet, and 1300 to 1309, robots with other work and other temperatures, half of them older | Fit weights. 66 of these 480 robots stop training early |
-| Calibration | 3001, 3010, 3011, 3014 and 3015, 1,440 robots, a third of them older | Fit the correction of the forecast, the ranges and the risk scale |
-| Trials | 3002 to 3006 | Test whether mild changes prepare the ranges for strong ones. The product does not use them |
+| Calibration | 3001, 3010 and 3011, 960 robots | Fit the correction of the forecast, the ranges and the risk scale |
+| Trials | 3002 to 3006, 3014 and 3015 | Test whether busier, warmer or older robots should join the calibration. The product does not use them |
 | Development | 3101 to 3105 | Compare methods and choose the champion, as often as needed |
 | Final | Hash of the frozen protocol | Judge once |
 
@@ -71,12 +71,16 @@ If nobody passes, there is no new champion and the best result is reported as it
 | Change | Reason |
 |---|---|
 | Half of the training robots work less or more than usual, on colder or warmer sites | On the development fleets, heavier use broke the ranges of the motors, and no recalibration repaired it |
-| A quarter of the training robots and a third of the calibration robots are recorded only after 6,000 or 5,000 hours of work | When every robot begins with new parts, the only old parts a model sees are those that last. Parts older than 6,000 hours were forecast 92 h too optimistically in their final 72 hours |
-| Calibration on 1,440 robots instead of 480 | Parts that fail rarely were up to 4 points off their target |
+| A quarter of the training robots are recorded only after 6,000 hours of work | When every robot begins with new parts, the only old parts a model sees are those that last. Parts older than 6,000 hours were forecast 95 h too optimistically in their final 72 hours |
+| Calibration on 960 robots instead of 480 | Parts that fail rarely were up to 4 points off their target |
 | The interval score counts all parts, not only those that failed within 30 days | Looking only at parts that failed punishes a range that admits the part may stay healthy |
 | One more final fleet, 70% more work at 35 °C, reported and not judged | The heavier, the warmer and the later fleet now lie inside the conditions of the training |
 | Larger final fleets, 1,000 robots and 400 in each changed fleet | With 400 and 150 robots a good model fails by bad luck about once in twenty times |
 | Trees see rounded statistics | Finding F-22 of the [verification](verification-report.md) |
+| Every time is the fastest of several rounds | Other work on the shared test machine made the same measurement up to twice as slow |
+| The mixture that the rule chose was built as one file, and the comparison was repeated with that file | What gets frozen has to be what was compared |
+
+Tried and dropped: older robots in the calibration as well. Old parts gained little (bias 22 h instead of 29 h), and on new robots the computer became 12 h too pessimistic.
 
 The gate limits and the rule for choosing did not change. The rule for a tie in step 4 was added before the models of the new training robots were compared.
 

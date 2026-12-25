@@ -1,0 +1,363 @@
+{
+ "environment": {
+  "date": "2026-12-25T00:24:40+00:00",
+  "commit": "c32667ba2a7620b72b77830fc4c105162e037c07",
+  "dirty": true,
+  "command": "python benchmarks/validation/develop.py ages",
+  "python": "3.13.18",
+  "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "cores": 4,
+  "packages": {
+   "numpy": "2.5.5",
+   "scipy": "1.18.1",
+   "scikit-learn": "1.10.0",
+   "torch": "2.16.0",
+   "onnx": "1.24.0",
+   "onnxruntime": "1.32.0",
+   "skl2onnx": "1.21.0",
+   "onnxscript": "0.7.2"
+  }
+ },
+ "simulated": true,
+ "fleet": "dev_later",
+ "models": {
+  "hybrid": {
+   "members": ["hybrid"],
+   "calibrated_on": ["cal_3001", "cal_3010", "cal_3011"],
+   "own_table_from_h": 0,
+   "ages_h": {
+    "0-2000": {
+     "windows": 1975,
+     "bias_final72h_h": -4.48161,
+     "interval": [-6.526, -2.25346],
+     "overestimate_rate": 0.05772,
+     "failures": 665,
+     "warned_a_day_ahead": 0.99248,
+     "warned_interval": [0.98546, 0.99843]
+    },
+    "2000-4000": {
+     "windows": 1397,
+     "bias_final72h_h": 6.63179,
+     "interval": [3.68131, 9.63452],
+     "overestimate_rate": 0.11954,
+     "failures": 483,
+     "warned_a_day_ahead": 0.98137,
+     "warned_interval": [0.96875, 0.99189]
+    },
+    "4000-6000": {
+     "windows": 416,
+     "bias_final72h_h": 33.96531,
+     "interval": [24.10519, 45.11456],
+     "overestimate_rate": 0.25962,
+     "failures": 151,
+     "warned_a_day_ahead": 0.96689,
+     "warned_interval": [0.9371, 0.9926]
+    },
+    "6000-9000": {
+     "windows": 176,
+     "bias_final72h_h": 130.71008,
+     "interval": [102.85664, 159.47381],
+     "overestimate_rate": 0.78409,
+     "failures": 61,
+     "warned_a_day_ahead": 0.54098,
+     "warned_interval": [0.41818, 0.66667]
+    }
+   },
+   "new_robots": {
+    "coverage_last30d": {
+     "battery": 0.79631,
+     "motor_left": 0.80591,
+     "motor_right": 0.81038,
+     "casters": 0.80612,
+     "lidar": 0.82519,
+     "fan": 0.79047,
+     "controller": 0.80825,
+     "computer": 0.80138
+    },
+    "bias_final72h_h": {
+     "battery": 1.03027,
+     "motor_left": -0.47884,
+     "motor_right": -0.09862,
+     "casters": -0.77511,
+     "lidar": -1.68906,
+     "fan": -0.3007,
+     "controller": 0.31286,
+     "computer": -4.05496
+    }
+   }
+  },
+  "trained on new parts only": {
+   "members": ["gru_new_parts_varied", "gbm_new_parts_varied"],
+   "calibrated_on": ["cal_3001", "cal_3010", "cal_3011"],
+   "own_table_from_h": 0,
+   "ages_h": {
+    "0-2000": {
+     "windows": 1975,
+     "bias_final72h_h": -3.17124,
+     "interval": [-5.19429, -0.86839],
+     "overestimate_rate": 0.05114,
+     "failures": 665,
+     "warned_a_day_ahead": 0.99248,
+     "warned_interval": [0.98546, 0.99843]
+    },
+    "2000-4000": {
+     "windows": 1397,
+     "bias_final72h_h": 7.57237,
+     "interval": [4.90587, 10.54275],
+     "overestimate_rate": 0.11238,
+     "failures": 483,
+     "warned_a_day_ahead": 0.98344,
+     "warned_interval": [0.97143, 0.99366]
+    },
+    "4000-6000": {
+     "windows": 416,
+     "bias_final72h_h": 26.48933,
+     "interval": [19.7419, 34.01857],
+     "overestimate_rate": 0.28846,
+     "failures": 151,
+     "warned_a_day_ahead": 0.98013,
+     "warned_interval": [0.95597, 1.0]
+    },
+    "6000-9000": {
+     "windows": 176,
+     "bias_final72h_h": 95.2927,
+     "interval": [72.4603, 117.6322],
+     "overestimate_rate": 0.60227,
+     "failures": 61,
+     "warned_a_day_ahead": 0.72131,
+     "warned_interval": [0.60713, 0.82356]
+    }
+   },
+   "new_robots": {
+    "coverage_last30d": {
+     "battery": 0.81086,
+     "motor_left": 0.79455,
+     "motor_right": 0.80937,
+     "casters": 0.80724,
+     "lidar": 0.81951,
+     "fan": 0.78797,
+     "controller": 0.79831,
+     "computer": 0.79714
+    },
+    "bias_final72h_h": {
+     "battery": -0.09114,
+     "motor_left": -0.95716,
+     "motor_right": -0.43367,
+     "casters": -1.56376,
+     "lidar": -2.45829,
+     "fan": -1.12699,
+     "controller": 0.97151,
+     "computer": -4.24412
+    }
+   }
+  },
+  "trained on older robots too": {
+   "members": ["gru_varied", "gbm_varied"],
+   "calibrated_on": ["cal_3001", "cal_3010", "cal_3011"],
+   "own_table_from_h": 0,
+   "ages_h": {
+    "0-2000": {
+     "windows": 1975,
+     "bias_final72h_h": -2.84981,
+     "interval": [-4.71275, -0.72365],
+     "overestimate_rate": 0.04962,
+     "failures": 665,
+     "warned_a_day_ahead": 0.99248,
+     "warned_interval": [0.98626, 0.99839]
+    },
+    "2000-4000": {
+     "windows": 1397,
+     "bias_final72h_h": 5.79409,
+     "interval": [2.95204, 8.49142],
+     "overestimate_rate": 0.10666,
+     "failures": 483,
+     "warned_a_day_ahead": 0.98137,
+     "warned_interval": [0.96815, 0.99358]
+    },
+    "4000-6000": {
+     "windows": 416,
+     "bias_final72h_h": 15.05777,
+     "interval": [8.84712, 21.50521],
+     "overestimate_rate": 0.17548,
+     "failures": 151,
+     "warned_a_day_ahead": 0.98675,
+     "warned_interval": [0.9662, 1.0]
+    },
+    "6000-9000": {
+     "windows": 176,
+     "bias_final72h_h": 28.92636,
+     "interval": [17.75728, 41.18089],
+     "overestimate_rate": 0.28977,
+     "failures": 61,
+     "warned_a_day_ahead": 0.91803,
+     "warned_interval": [0.85, 0.9706]
+    }
+   },
+   "new_robots": {
+    "coverage_last30d": {
+     "battery": 0.81251,
+     "motor_left": 0.79655,
+     "motor_right": 0.80769,
+     "casters": 0.8062,
+     "lidar": 0.81136,
+     "fan": 0.78676,
+     "controller": 0.80972,
+     "computer": 0.79516
+    },
+    "bias_final72h_h": {
+     "battery": -1.2931,
+     "motor_left": -0.57574,
+     "motor_right": -0.04432,
+     "casters": -1.48552,
+     "lidar": -1.08044,
+     "fan": -0.52859,
+     "controller": 1.16805,
+     "computer": -2.515
+    }
+   }
+  },
+  "calibrated on older robots too": {
+   "members": ["gru_varied", "gbm_varied"],
+   "calibrated_on": [
+    "cal_3001",
+    "cal_3010",
+    "cal_3011",
+    "cal_3014",
+    "cal_3015"
+   ],
+   "own_table_from_h": 0,
+   "ages_h": {
+    "0-2000": {
+     "windows": 1975,
+     "bias_final72h_h": -4.15978,
+     "interval": [-5.99813, -2.05398],
+     "overestimate_rate": 0.04861,
+     "failures": 665,
+     "warned_a_day_ahead": 0.99248,
+     "warned_interval": [0.98626, 0.99839]
+    },
+    "2000-4000": {
+     "windows": 1397,
+     "bias_final72h_h": 2.91606,
+     "interval": [0.22372, 5.49179],
+     "overestimate_rate": 0.09306,
+     "failures": 483,
+     "warned_a_day_ahead": 0.98344,
+     "warned_interval": [0.97143, 0.99398]
+    },
+    "4000-6000": {
+     "windows": 416,
+     "bias_final72h_h": 11.08317,
+     "interval": [5.15922, 17.36087],
+     "overestimate_rate": 0.14663,
+     "failures": 151,
+     "warned_a_day_ahead": 0.98675,
+     "warned_interval": [0.9662, 1.0]
+    },
+    "6000-9000": {
+     "windows": 176,
+     "bias_final72h_h": 22.33999,
+     "interval": [11.2626, 33.92295],
+     "overestimate_rate": 0.23864,
+     "failures": 61,
+     "warned_a_day_ahead": 0.91803,
+     "warned_interval": [0.85, 0.9706]
+    }
+   },
+   "new_robots": {
+    "coverage_last30d": {
+     "battery": 0.82276,
+     "motor_left": 0.79655,
+     "motor_right": 0.81028,
+     "casters": 0.80155,
+     "lidar": 0.83901,
+     "fan": 0.79963,
+     "controller": 0.84499,
+     "computer": 0.81911
+    },
+    "bias_final72h_h": {
+     "battery": -4.49429,
+     "motor_left": -2.82379,
+     "motor_right": -1.86772,
+     "casters": -0.88269,
+     "lidar": -1.97873,
+     "fan": -4.39556,
+     "controller": -1.07594,
+     "computer": -11.91883
+    }
+   }
+  },
+  "with a table for old parts": {
+   "members": ["gru_varied", "gbm_varied"],
+   "calibrated_on": [
+    "cal_3001",
+    "cal_3010",
+    "cal_3011",
+    "cal_3014",
+    "cal_3015"
+   ],
+   "own_table_from_h": 5000,
+   "ages_h": {
+    "0-2000": {
+     "windows": 1975,
+     "bias_final72h_h": -3.94905,
+     "interval": [-5.79607, -1.84016],
+     "overestimate_rate": 0.04861,
+     "failures": 665,
+     "warned_a_day_ahead": 0.99248,
+     "warned_interval": [0.98626, 0.99839]
+    },
+    "2000-4000": {
+     "windows": 1397,
+     "bias_final72h_h": 3.73722,
+     "interval": [1.037, 6.33165],
+     "overestimate_rate": 0.09592,
+     "failures": 483,
+     "warned_a_day_ahead": 0.98344,
+     "warned_interval": [0.97143, 0.99398]
+    },
+    "4000-6000": {
+     "windows": 416,
+     "bias_final72h_h": 8.74763,
+     "interval": [3.08082, 15.02537],
+     "overestimate_rate": 0.13702,
+     "failures": 151,
+     "warned_a_day_ahead": 0.98675,
+     "warned_interval": [0.9662, 1.0]
+    },
+    "6000-9000": {
+     "windows": 176,
+     "bias_final72h_h": 6.55558,
+     "interval": [-2.67255, 16.57662],
+     "overestimate_rate": 0.14773,
+     "failures": 61,
+     "warned_a_day_ahead": 0.91803,
+     "warned_interval": [0.85, 0.9706]
+    }
+   },
+   "new_robots": {
+    "coverage_last30d": {
+     "battery": 0.81635,
+     "motor_left": 0.79578,
+     "motor_right": 0.80984,
+     "casters": 0.80155,
+     "lidar": 0.82304,
+     "fan": 0.79911,
+     "controller": 0.83721,
+     "computer": 0.80521
+    },
+    "bias_final72h_h": {
+     "battery": -3.82204,
+     "motor_left": -2.2955,
+     "motor_right": -1.56399,
+     "casters": -0.86544,
+     "lidar": -0.93435,
+     "fan": -4.2093,
+     "controller": 0.55241,
+     "computer": -6.47654
+    }
+   }
+  }
+ }
+}

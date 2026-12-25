@@ -2,7 +2,8 @@
 
     role         seeds                       used to
     training     1234, the version 2 fleet   fit weights; its validation robots stop training early
-    calibration  3001 to 3006 and 3010 on    fit corrections of the point forecast and ranges
+    calibration  3001, 3010, 3011            fit corrections of the point forecast and ranges
+    trials       3002 to 3006, 3014, 3015    find out whether other robots should join them
     development  3101 to 3105                compare methods and choose the champion
     final        hash of the frozen protocol judge once, after every choice is made
 
@@ -39,6 +40,10 @@ def fleet(name: str, robots: int, hours: int, seed: int, skip: int = 0, **config
 
 # the product is calibrated on these
 CALIBRATION = {f"cal_{f.seed}": replace(f, name=f"cal_{f.seed}") for f in ds.CALIBRATION}
+# half as many again that had worked for 5,000 hours: would they help the forecasts of old parts?
+OLDER = {
+    f.name: f for f in (fleet(f"cal_{seed}", 240, 10_000, seed, skip=5000) for seed in (3014, 3015))
+}
 # these leave it a little, to find out whether that prepares the ranges for stronger changes
 CHANGED = {
     f.name: f
@@ -68,7 +73,7 @@ def conditions(prefix: str, robots: int, shifted: int, seeds: list[int]) -> dict
 
 
 DEVELOPMENT = conditions("dev", 400, 150, [3101, 3102, 3103, 3104, 3105])
-ALL = CALIBRATION | CHANGED | DEVELOPMENT
+ALL = CALIBRATION | OLDER | CHANGED | DEVELOPMENT
 VERSION_2 = {f"v2_{k}": replace(s, name=f"v2_{k}") for k, (_, s) in ds.SHIFTED.items()}
 
 
@@ -126,6 +131,14 @@ class Fleet:
         if not file.exists():
             parts = [compute(self.windows(i)) for i in range(0, len(self.split.hour), 8192)]
             np.save(file, np.concatenate(parts).astype(np.float32))
+        return np.load(file)
+
+    @property
+    def age(self) -> np.ndarray:
+        """Hours that every part had worked at the end of its window."""
+        file = self.folder / "age.npy"
+        if not file.exists():
+            np.save(file, ds.simulate(self.spec).age_h[self.split.robot, self.split.hour])
         return np.load(file)
 
     def raw(self, name: str) -> tuple[np.ndarray, np.ndarray]:

@@ -1,0 +1,277 @@
+{
+ "environment": {
+  "date": "2026-12-25T00:43:26+00:00",
+  "commit": "c32667ba2a7620b72b77830fc4c105162e037c07",
+  "dirty": true,
+  "command": "python benchmarks/validation/develop.py costs",
+  "python": "3.13.18",
+  "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "cores": 4,
+  "packages": {
+   "numpy": "2.5.5",
+   "scipy": "1.18.1",
+   "scikit-learn": "1.10.0",
+   "torch": "2.16.0",
+   "onnx": "1.24.0",
+   "onnxruntime": "1.32.0",
+   "skl2onnx": "1.21.0",
+   "onnxscript": "0.7.2"
+  }
+ },
+ "simulated": true,
+ "models": {
+  "hybrid": {
+   "latency_ms_p50": 0.7434,
+   "latency_ms_p95": 0.78107,
+   "windows_per_second": 3799.97637,
+   "batch": 64,
+   "memory_mb": 85.32378,
+   "file_mb": 8.88178,
+   "latency_ms_p50_by_round": [0.99205, 0.7434, 0.98577]
+  },
+  "ensemble": {
+   "latency_ms_p50": 0.4407,
+   "latency_ms_p95": 0.48772,
+   "windows_per_second": 3701.13668,
+   "batch": 64,
+   "memory_mb": 28.22554,
+   "file_mb": 1.82075,
+   "latency_ms_p50_by_round": [0.64684, 0.4407, 0.62295]
+  },
+  "pair": {
+   "latency_ms_p50": 0.34918,
+   "latency_ms_p95": 0.41415,
+   "windows_per_second": 9541.38228,
+   "batch": 64,
+   "memory_mb": 76.81229,
+   "file_mb": 7.26316,
+   "latency_ms_p50_by_round": [0.39707, 0.35419, 0.34918]
+  },
+  "gbm": {
+   "latency_ms_p50": 0.17901,
+   "latency_ms_p95": 0.26614,
+   "windows_per_second": 14644.72247,
+   "batch": 64,
+   "memory_mb": 71.67181,
+   "file_mb": 7.06029,
+   "latency_ms_p50_by_round": [0.17901, 0.18385, 0.19273]
+  },
+  "gru": {
+   "latency_ms_p50": 0.06293,
+   "latency_ms_p95": 0.08686,
+   "windows_per_second": 27791.88481,
+   "batch": 64,
+   "memory_mb": 20.3735,
+   "file_mb": 0.20672,
+   "latency_ms_p50_by_round": [0.07867, 0.06293, 0.07969]
+  },
+  "best 2": {
+   "latency_ms_p50": 0.34918,
+   "latency_ms_p95": 0.41415,
+   "windows_per_second": 9541.38228,
+   "batch": 64,
+   "memory_mb": 76.81229,
+   "file_mb": 7.26316,
+   "latency_ms_p50_by_round": [0.39707, 0.35419, 0.34918]
+  },
+  "best 3": {
+   "latency_ms_p50": 0.41884,
+   "latency_ms_p95": 0.46795,
+   "windows_per_second": 8011.45087,
+   "batch": 64,
+   "memory_mb": 79.34771,
+   "file_mb": 7.87009,
+   "latency_ms_p50_by_round": [0.54629, 0.41884, 0.535]
+  },
+  "best 4": {
+   "latency_ms_p50": 0.51654,
+   "latency_ms_p95": 0.61288,
+   "windows_per_second": 6554.44602,
+   "batch": 64,
+   "memory_mb": 82.36237,
+   "file_mb": 8.10804,
+   "latency_ms_p50_by_round": [0.68166, 0.66979, 0.51654]
+  },
+  "best 5": {
+   "latency_ms_p50": 0.65623,
+   "latency_ms_p95": 0.84944,
+   "windows_per_second": 4910.65165,
+   "batch": 64,
+   "memory_mb": 83.21434,
+   "file_mb": 8.42801,
+   "latency_ms_p50_by_round": [0.77981, 0.78992, 0.65623]
+  },
+  "best 6": {
+   "latency_ms_p50": 0.71799,
+   "latency_ms_p95": 0.91499,
+   "windows_per_second": 3126.09726,
+   "batch": 64,
+   "memory_mb": 84.86912,
+   "file_mb": 8.64382,
+   "latency_ms_p50_by_round": [0.73384, 0.71802, 0.71799]
+  },
+  "by component, single": {
+   "latency_ms_p50": 0.32183,
+   "latency_ms_p95": 0.47531,
+   "windows_per_second": 11068.84101,
+   "batch": 64,
+   "memory_mb": 74.52672,
+   "file_mb": 7.66813,
+   "latency_ms_p50_by_round": [0.32183, 0.3501, 0.41705]
+  },
+  "by component, weights": {
+   "latency_ms_p50": 0.7434,
+   "latency_ms_p95": 0.78107,
+   "windows_per_second": 3799.97637,
+   "batch": 64,
+   "memory_mb": 85.32378,
+   "file_mb": 8.88178,
+   "latency_ms_p50_by_round": [0.99205, 0.7434, 0.98577]
+  },
+  "by component, single, gru and gbm": {
+   "latency_ms_p50": 0.34918,
+   "latency_ms_p95": 0.41415,
+   "windows_per_second": 9541.38228,
+   "batch": 64,
+   "memory_mb": 76.81229,
+   "file_mb": 7.26316,
+   "latency_ms_p50_by_round": [0.39707, 0.35419, 0.34918]
+  },
+  "by component, weights, gru and gbm": {
+   "latency_ms_p50": 0.34918,
+   "latency_ms_p95": 0.41415,
+   "windows_per_second": 9541.38228,
+   "batch": 64,
+   "memory_mb": 76.81229,
+   "file_mb": 7.26316,
+   "latency_ms_p50_by_round": [0.39707, 0.35419, 0.34918]
+  },
+  "hybrid_varied": {
+   "latency_ms_p50": 0.78768,
+   "latency_ms_p95": 0.87544,
+   "windows_per_second": 2839.2558,
+   "batch": 64,
+   "memory_mb": 86.67546,
+   "file_mb": 9.10551,
+   "latency_ms_p50_by_round": [0.81388, 0.78768, 1.03639]
+  },
+  "ensemble_varied": {
+   "latency_ms_p50": 0.50031,
+   "latency_ms_p95": 0.57075,
+   "windows_per_second": 5188.89335,
+   "batch": 64,
+   "memory_mb": 28.17229,
+   "file_mb": 1.8429,
+   "latency_ms_p50_by_round": [0.64804, 0.50031, 0.64119]
+  },
+  "pair_varied": {
+   "latency_ms_p50": 0.35306,
+   "latency_ms_p95": 0.55239,
+   "windows_per_second": 9489.15223,
+   "batch": 64,
+   "memory_mb": 79.03642,
+   "file_mb": 7.46609,
+   "latency_ms_p50_by_round": [0.42289, 0.35306, 0.43465]
+  },
+  "gbm_varied": {
+   "latency_ms_p50": 0.1661,
+   "latency_ms_p95": 0.21562,
+   "windows_per_second": 14637.73214,
+   "batch": 64,
+   "memory_mb": 73.02758,
+   "file_mb": 7.26183,
+   "latency_ms_p50_by_round": [0.1661, 0.22261, 0.20688]
+  },
+  "gru_varied": {
+   "latency_ms_p50": 0.06043,
+   "latency_ms_p95": 0.07652,
+   "windows_per_second": 27623.93381,
+   "batch": 64,
+   "memory_mb": 20.36941,
+   "file_mb": 0.20807,
+   "latency_ms_p50_by_round": [0.06043, 0.06201, 0.06208]
+  },
+  "best 2_varied": {
+   "latency_ms_p50": 0.31025,
+   "latency_ms_p95": 0.35976,
+   "windows_per_second": 9994.3805,
+   "batch": 64,
+   "memory_mb": 80.70758,
+   "file_mb": 7.50244,
+   "latency_ms_p50_by_round": [0.39454, 0.31025, 0.40463]
+  },
+  "best 3_varied": {
+   "latency_ms_p50": 0.42537,
+   "latency_ms_p95": 0.4829,
+   "windows_per_second": 8334.80712,
+   "batch": 64,
+   "memory_mb": 82.4361,
+   "file_mb": 8.12357,
+   "latency_ms_p50_by_round": [0.42537, 0.48045, 0.58675]
+  },
+  "best 4_varied": {
+   "latency_ms_p50": 0.52311,
+   "latency_ms_p95": 0.73009,
+   "windows_per_second": 6567.87387,
+   "batch": 64,
+   "memory_mb": 83.70176,
+   "file_mb": 8.32687,
+   "latency_ms_p50_by_round": [0.52311, 0.64521, 0.67176]
+  },
+  "best 5_varied": {
+   "latency_ms_p50": 0.6248,
+   "latency_ms_p95": 0.66383,
+   "windows_per_second": 4868.86085,
+   "batch": 64,
+   "memory_mb": 84.43494,
+   "file_mb": 8.64869,
+   "latency_ms_p50_by_round": [0.6248, 0.80674, 0.66342]
+  },
+  "best 6_varied": {
+   "latency_ms_p50": 0.71525,
+   "latency_ms_p95": 0.99651,
+   "windows_per_second": 3103.51347,
+   "batch": 64,
+   "memory_mb": 86.66317,
+   "file_mb": 8.86585,
+   "latency_ms_p50_by_round": [0.90165, 0.93263, 0.71525]
+  },
+  "by component, single_varied": {
+   "latency_ms_p50": 0.59393,
+   "latency_ms_p95": 0.65833,
+   "windows_per_second": 6862.08086,
+   "batch": 64,
+   "memory_mb": 78.86848,
+   "file_mb": 8.20573,
+   "latency_ms_p50_by_round": [0.60343, 0.6015, 0.59393]
+  },
+  "by component, weights_varied": {
+   "latency_ms_p50": 0.78768,
+   "latency_ms_p95": 0.87544,
+   "windows_per_second": 2839.2558,
+   "batch": 64,
+   "memory_mb": 86.67546,
+   "file_mb": 9.10551,
+   "latency_ms_p50_by_round": [0.81388, 0.78768, 1.03639]
+  },
+  "by component, single, gru and gbm_varied": {
+   "latency_ms_p50": 0.35306,
+   "latency_ms_p95": 0.55239,
+   "windows_per_second": 9489.15223,
+   "batch": 64,
+   "memory_mb": 79.03642,
+   "file_mb": 7.46609,
+   "latency_ms_p50_by_round": [0.42289, 0.35306, 0.43465]
+  },
+  "mixture_varied": {
+   "latency_ms_p50": 0.30046,
+   "latency_ms_p95": 0.35806,
+   "windows_per_second": 9085.80865,
+   "batch": 64,
+   "memory_mb": 79.90886,
+   "file_mb": 7.46635,
+   "latency_ms_p50_by_round": [0.30046, 0.39008, 0.41803]
+  }
+ }
+}

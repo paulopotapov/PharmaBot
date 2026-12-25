@@ -2,6 +2,7 @@
 
 hybrid, ensemble, gbm, gru, ...   the version 2 files, or the mean of several: "gru+gbm"
 pair_varied, gru_varied, ...      the same models trained on varied robots
+mixture_varied                    the file that mixes two of them with weights by component
 gru_asym2, gbm_near6, ...         networks and trees trained with another loss (variants.py)
 gbm_quantiles:0.4                 one quantile of a model that predicts several
 survival:0.3                      a quantile of the predicted lifetime distribution
@@ -26,6 +27,7 @@ AVERAGES = {
     "pair": ("gru", "gbm"),
 }
 AVERAGES |= {f"{k}_varied": tuple(f"{m}_varied" for m in v) for k, v in AVERAGES.items()}
+MIXED = {"mixture_varied": AVERAGES["pair_varied"]}
 
 
 @lru_cache(maxsize=4)
@@ -67,7 +69,7 @@ def survival_quantile(f: Fleet, level: float) -> np.ndarray:
 
 
 def members_of(name: str) -> list[str]:
-    return list(AVERAGES.get(name, name.split("+")))
+    return list(MIXED.get(name) or AVERAGES.get(name, name.split("+")))
 
 
 def available(name: str) -> bool:
@@ -113,6 +115,5 @@ def risk(name: str, f: Fleet) -> np.ndarray:
 
 
 def spread(name: str, f: Fleet) -> np.ndarray:
-    """Standard deviation between the members of an average, in hours."""
-    names = AVERAGES.get(name, tuple(name.split("+")))
-    return np.std([life(n, f) for n in names], 0)
+    """Standard deviation between the members of a model, in hours."""
+    return np.std([life(n, f) for n in members_of(name)], 0)

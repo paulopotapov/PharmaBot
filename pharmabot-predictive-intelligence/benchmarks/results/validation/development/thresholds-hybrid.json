@@ -1,0 +1,318 @@
+{
+ "environment": {
+  "date": "2026-12-24T23:45:30+00:00",
+  "commit": "c32667ba2a7620b72b77830fc4c105162e037c07",
+  "dirty": true,
+  "command": "python benchmarks/validation/develop.py thresholds hybrid",
+  "python": "3.13.18",
+  "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "cores": 4,
+  "packages": {
+   "numpy": "2.5.5",
+   "scipy": "1.18.1",
+   "scikit-learn": "1.10.0",
+   "torch": "2.16.0",
+   "onnx": "1.24.0",
+   "onnxruntime": "1.32.0",
+   "skl2onnx": "1.21.0",
+   "onnxscript": "0.7.2"
+  }
+ },
+ "simulated": true,
+ "model": "hybrid",
+ "rules": {
+  "raw": [
+   {
+    "rule": "risk at least",
+    "limit": 0.15,
+    "failures": 5612,
+    "warned_a_day_ahead": 0.9985744832501782,
+    "median_lead_h": 204.0,
+    "false_alarms_per_robot_month": 0.18598121552452418
+   },
+   {
+    "rule": "risk at least",
+    "limit": 0.3,
+    "failures": 5612,
+    "warned_a_day_ahead": 0.9960798289379901,
+    "median_lead_h": 175.0,
+    "false_alarms_per_robot_month": 0.07342344580827909
+   },
+   {
+    "rule": "risk at least",
+    "limit": 0.5,
+    "failures": 5612,
+    "warned_a_day_ahead": 0.9912687099073414,
+    "median_lead_h": 150.0,
+    "false_alarms_per_robot_month": 0.026462257118719874
+   },
+   {
+    "rule": "risk at least",
+    "limit": 0.7,
+    "failures": 5612,
+    "warned_a_day_ahead": 0.9784390591589451,
+    "median_lead_h": 126.0,
+    "false_alarms_per_robot_month": 0.009690404015305869
+   },
+   {
+    "rule": "risk at least",
+    "limit": 0.9,
+    "failures": 5612,
+    "warned_a_day_ahead": 0.9007483962936564,
+    "median_lead_h": 88.0,
+    "false_alarms_per_robot_month": 0.0011181235402276002
+   },
+   {
+    "rule": "life below",
+    "limit": 24,
+    "failures": 5612,
+    "warned_a_day_ahead": 0.1552031361368496,
+    "median_lead_h": 36.0,
+    "false_alarms_per_robot_month": 0.0
+   },
+   {
+    "rule": "life below",
+    "limit": 48,
+    "failures": 5612,
+    "warned_a_day_ahead": 0.5210263720598717,
+    "median_lead_h": 46.0,
+    "false_alarms_per_robot_month": 0.0
+   },
+   {
+    "rule": "life below",
+    "limit": 72,
+    "failures": 5612,
+    "warned_a_day_ahead": 0.7849251603706343,
+    "median_lead_h": 62.0,
+    "false_alarms_per_robot_month": 0.0014908313869701336
+   },
+   {
+    "rule": "life below",
+    "limit": 96,
+    "failures": 5612,
+    "warned_a_day_ahead": 0.9146471846044191,
+    "median_lead_h": 82.0,
+    "false_alarms_per_robot_month": 0.0029816627739402673
+   },
+   {
+    "rule": "life below",
+    "limit": 120,
+    "failures": 5612,
+    "warned_a_day_ahead": 0.9604419101924447,
+    "median_lead_h": 103.0,
+    "false_alarms_per_robot_month": 0.006708741241365602
+   },
+   {
+    "rule": "life below",
+    "limit": 168,
+    "failures": 5612,
+    "warned_a_day_ahead": 0.9894868139700641,
+    "median_lead_h": 146.0,
+    "false_alarms_per_robot_month": 0.02049893157083934
+   },
+   {
+    "rule": "life below",
+    "limit": 240,
+    "failures": 5612,
+    "warned_a_day_ahead": 0.9976835352815395,
+    "median_lead_h": 210.0,
+    "false_alarms_per_robot_month": 0.16734582318739752
+   },
+   {
+    "rule": "lower end below",
+    "limit": 12,
+    "failures": 5612,
+    "warned_a_day_ahead": 0.392551674982181,
+    "median_lead_h": 42.0,
+    "false_alarms_per_robot_month": 0.0011181235402276002
+   },
+   {
+    "rule": "lower end below",
+    "limit": 24,
+    "failures": 5612,
+    "warned_a_day_ahead": 0.6423734853884533,
+    "median_lead_h": 55.0,
+    "false_alarms_per_robot_month": 0.0011181235402276002
+   },
+   {
+    "rule": "lower end below",
+    "limit": 48,
+    "failures": 5612,
+    "warned_a_day_ahead": 0.9182109764789737,
+    "median_lead_h": 81.0,
+    "false_alarms_per_robot_month": 0.002608954927197734
+   },
+   {
+    "rule": "lower end below",
+    "limit": 72,
+    "failures": 5612,
+    "warned_a_day_ahead": 0.9754098360655737,
+    "median_lead_h": 109.0,
+    "false_alarms_per_robot_month": 0.0070814490881081354
+   },
+   {
+    "rule": "lower end below",
+    "limit": 96,
+    "failures": 5612,
+    "warned_a_day_ahead": 0.9893086243763364,
+    "median_lead_h": 136.0,
+    "false_alarms_per_robot_month": 0.014908313869701336
+   },
+   {
+    "rule": "lower end below",
+    "limit": 120,
+    "failures": 5612,
+    "warned_a_day_ahead": 0.9939415538132573,
+    "median_lead_h": 163.0,
+    "false_alarms_per_robot_month": 0.06149679471251802
+   }
+  ],
+  "corrected": [
+   {
+    "rule": "risk at least",
+    "limit": 0.15,
+    "failures": 5612,
+    "warned_a_day_ahead": 0.9985744832501782,
+    "median_lead_h": 204.0,
+    "false_alarms_per_robot_month": 0.18598121552452418
+   },
+   {
+    "rule": "risk at least",
+    "limit": 0.3,
+    "failures": 5612,
+    "warned_a_day_ahead": 0.9960798289379901,
+    "median_lead_h": 175.0,
+    "false_alarms_per_robot_month": 0.07342344580827909
+   },
+   {
+    "rule": "risk at least",
+    "limit": 0.5,
+    "failures": 5612,
+    "warned_a_day_ahead": 0.9912687099073414,
+    "median_lead_h": 150.0,
+    "false_alarms_per_robot_month": 0.026462257118719874
+   },
+   {
+    "rule": "risk at least",
+    "limit": 0.7,
+    "failures": 5612,
+    "warned_a_day_ahead": 0.9784390591589451,
+    "median_lead_h": 126.0,
+    "false_alarms_per_robot_month": 0.009690404015305869
+   },
+   {
+    "rule": "risk at least",
+    "limit": 0.9,
+    "failures": 5612,
+    "warned_a_day_ahead": 0.9007483962936564,
+    "median_lead_h": 88.0,
+    "false_alarms_per_robot_month": 0.0011181235402276002
+   },
+   {
+    "rule": "life below",
+    "limit": 24,
+    "failures": 5612,
+    "warned_a_day_ahead": 0.5144333570919458,
+    "median_lead_h": 46.0,
+    "false_alarms_per_robot_month": 0.0007454156934850668
+   },
+   {
+    "rule": "life below",
+    "limit": 48,
+    "failures": 5612,
+    "warned_a_day_ahead": 0.7890235210263721,
+    "median_lead_h": 60.0,
+    "false_alarms_per_robot_month": 0.001863539233712667
+   },
+   {
+    "rule": "life below",
+    "limit": 72,
+    "failures": 5612,
+    "warned_a_day_ahead": 0.9016393442622951,
+    "median_lead_h": 76.0,
+    "false_alarms_per_robot_month": 0.002608954927197734
+   },
+   {
+    "rule": "life below",
+    "limit": 96,
+    "failures": 5612,
+    "warned_a_day_ahead": 0.9554526015680684,
+    "median_lead_h": 91.0,
+    "false_alarms_per_robot_month": 0.0048452020076529346
+   },
+   {
+    "rule": "life below",
+    "limit": 120,
+    "failures": 5612,
+    "warned_a_day_ahead": 0.9770135424091233,
+    "median_lead_h": 111.0,
+    "false_alarms_per_robot_month": 0.007826864781593203
+   },
+   {
+    "rule": "life below",
+    "limit": 168,
+    "failures": 5612,
+    "warned_a_day_ahead": 0.9919814682822523,
+    "median_lead_h": 154.0,
+    "false_alarms_per_robot_month": 0.026462257118719874
+   },
+   {
+    "rule": "life below",
+    "limit": 240,
+    "failures": 5612,
+    "warned_a_day_ahead": 0.9983962936564504,
+    "median_lead_h": 221.0,
+    "false_alarms_per_robot_month": 0.20573473140187845
+   },
+   {
+    "rule": "lower end below",
+    "limit": 12,
+    "failures": 5612,
+    "warned_a_day_ahead": 0.3998574483250178,
+    "median_lead_h": 42.0,
+    "false_alarms_per_robot_month": 0.0007454156934850668
+   },
+   {
+    "rule": "lower end below",
+    "limit": 24,
+    "failures": 5612,
+    "warned_a_day_ahead": 0.6997505345687812,
+    "median_lead_h": 55.0,
+    "false_alarms_per_robot_month": 0.0011181235402276002
+   },
+   {
+    "rule": "lower end below",
+    "limit": 48,
+    "failures": 5612,
+    "warned_a_day_ahead": 0.9189237348538846,
+    "median_lead_h": 80.0,
+    "false_alarms_per_robot_month": 0.0029816627739402673
+   },
+   {
+    "rule": "lower end below",
+    "limit": 72,
+    "failures": 5612,
+    "warned_a_day_ahead": 0.9750534568781183,
+    "median_lead_h": 107.0,
+    "false_alarms_per_robot_month": 0.006708741241365602
+   },
+   {
+    "rule": "lower end below",
+    "limit": 96,
+    "failures": 5612,
+    "warned_a_day_ahead": 0.9891304347826086,
+    "median_lead_h": 135.0,
+    "false_alarms_per_robot_month": 0.01528102171644387
+   },
+   {
+    "rule": "lower end below",
+    "limit": 120,
+    "failures": 5612,
+    "warned_a_day_ahead": 0.9941197434069851,
+    "median_lead_h": 164.0,
+    "false_alarms_per_robot_month": 0.04584306514933161
+   }
+  ]
+ }
+}
