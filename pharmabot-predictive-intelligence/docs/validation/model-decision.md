@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Proposed on 25 December 2026. Not in force until the Technical Lead has reviewed it |
+| Status | Accepted by the project owner on 25 December 2026, together with the [limits](protocol.md#gates) marked *proposal* and the caution near a failure described under [consequences](#consequences). The Technical Lead has not reviewed it yet |
 | Decision | Serve `mixture_varied`: a GRU and gradient boosting, weighted by component, trained on varied robots, with a life table for every component |
 | Replaces | The average of six networks and gradient boosting of release 2.0.0 |
 | Evidence | [Scientific report](scientific-report.md), simulated robots only |

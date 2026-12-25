@@ -2,7 +2,7 @@
 
 PPI-1100 and PPI-1200. First written on 24 December 2026 before any candidate was compared, and amended before the freeze ([what changed](#changes-before-the-freeze)). All fleets are simulated.
 
-The limits marked *directive* were set by the Technical Lead. The others are proposals and need the same review as the results.
+The limits marked *directive* were set by the Technical Lead. The others were proposals when the final evaluation ran. The project owner accepted them on 25 December 2026, after seeing the results. The Technical Lead has not reviewed them yet.
 
 ## Which robots are used for what
 

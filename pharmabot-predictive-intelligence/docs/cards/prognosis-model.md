@@ -7,7 +7,7 @@ Everything here is measured on simulated robots.
 | Task | How many operating hours each of 8 components has left, with an 80% range, and the chance that it fails within 7 days |
 | Input | Last 48 operating hours: 29 channels, the age of the 8 components and the share of missing readings |
 | In production | `mixture_varied`: a GRU and gradient boosting in one ONNX file, with [weights for every component](../validation/model-decision.md#the-choice) |
-| Status | Passed its [final evaluation](../validation/scientific-report.md#5-final-evaluation). The [decision](../validation/model-decision.md) awaits the Technical Lead's review |
+| Status | Passed its [final evaluation](../validation/scientific-report.md#5-final-evaluation). [Accepted](../validation/model-decision.md) by the project owner on 25 December 2026. The Technical Lead has not reviewed it yet |
 | Longest answer | 720 hours. Above that the interface says "30+ days" |
 | Data | [Dataset card](dataset.md) |
 | Not for | Safety decisions, robots without a parts register, or real robots before validation |
