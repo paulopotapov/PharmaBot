@@ -1,0 +1,249 @@
+{
+ "about": "Final evaluation of PPI-1100 and PPI-1200. Every robot is simulated.",
+ "environment": {
+  "date": "2026-12-25T03:43:00+00:00",
+  "commit": "bebbe39b39833d3bc1cede0007662621cf4abda5",
+  "dirty": false,
+  "command": "python benchmarks/validation/freeze.py mixture_varied hybrid_new_table pair_varied gru_varied gbm_varied ensemble_varied hybrid_varied",
+  "python": "3.13.18",
+  "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "cores": 4,
+  "packages": {
+   "numpy": "2.5.5",
+   "scipy": "1.18.1",
+   "scikit-learn": "1.10.0",
+   "torch": "2.16.0",
+   "onnx": "1.24.0",
+   "onnxruntime": "1.32.0",
+   "skl2onnx": "1.21.0",
+   "onnxscript": "0.7.2"
+  }
+ },
+ "candidate": "mixture_varied",
+ "reference": "version_2",
+ "models": {
+  "version_2": {
+   "onnx_sha256": "df55c48d41c2b7267c74070b182d961cd23f3550ec40d84344f8998a33fed6a7",
+   "serving_sha256": "53707a2e6de33263ef7d39a51363f376e36d0a8308022e575e935c112723e514"
+  },
+  "mixture_varied": {
+   "onnx_sha256": "b9433f334e63af37aa8cf6b1a9f72d39f5d1aa5e43317d284606240c1cf358e0",
+   "serving_sha256": "e2e7674c4efb1a8bb47a967e6540c274de4af92dad5ff1e7057a0da6d2ec40ca"
+  },
+  "hybrid_new_table": {
+   "onnx_sha256": "df55c48d41c2b7267c74070b182d961cd23f3550ec40d84344f8998a33fed6a7",
+   "serving_sha256": "408ea30d00be9888400039b65fccca8691722fdc78815b68c8386aaca09ce782"
+  },
+  "pair_varied": {
+   "onnx_sha256": "3060bb589c84ef63b72d26adecfebfb60f88d2937ae998caadee636e360a967e",
+   "serving_sha256": "2c595701199190ae58e713cfd3ed1c38dba5903503bb98f55fa1ce0ab5e73f2f"
+  },
+  "gru_varied": {
+   "onnx_sha256": "e52dfc16b10d9c46bfdb1f0944317da0197c27cd4b51a77ab273663e9300ce9a",
+   "serving_sha256": "a1703b3fb3a4d759f209ab27c2d63774559007939c2469a8cff2da01f425372f"
+  },
+  "gbm_varied": {
+   "onnx_sha256": "f37ae599d1129a59ffb45590534ea2e5d97c57bf998e197b30a029506662a677",
+   "serving_sha256": "1430b02ff587d2696ff63b4b7cc58ef5d6473a9cd4e23cd2d7a50cb054f1efea"
+  },
+  "ensemble_varied": {
+   "onnx_sha256": "1b0e95f575053762cc3aac447c2db7e4b05e988e02eb742f51d5e2a3e62de903",
+   "serving_sha256": "d3cb369c53d6c6357f538a3f04ab5b7d740e0ca8344fcd15a920a614373f053d"
+  },
+  "hybrid_varied": {
+   "onnx_sha256": "620ba7c35bf4d7c2ac28aeffddc88ba42fcedb8d116e8cc2af620ce0f05e1328",
+   "serving_sha256": "4d74e7f250ae4f0ce65d2d2b13ad42ce9146f0fa7d9d98660d2ca17b93ced5df"
+  }
+ },
+ "gates": {
+  "component_coverage": {
+   "low": 0.75,
+   "high": 0.85,
+   "min_lives": 100
+  },
+  "near_failure_bias": {
+   "fleet_h": 5,
+   "component_h": 10
+  },
+  "detection": {
+   "pr_auc": 0.9,
+   "pr_auc_loss": 0.01,
+   "warned": 0.97,
+   "warned_loss": 0.01,
+   "false_alarms": 0.1
+  },
+  "interval": {
+   "width_h": 260,
+   "score_excess": 0.02
+  },
+  "shift": {
+   "coverage_low": 0.7,
+   "coverage_high": 0.9,
+   "component_coverage_low": 0.6,
+   "bias_h": 15,
+   "pr_auc_loss": 0.01
+  },
+  "resources": {
+   "latency_ms_p95": 5,
+   "windows_per_second": 2000,
+   "memory_mb": 200,
+   "file_mb": 20
+  }
+ },
+ "stride_h": 24,
+ "resamples": 2000,
+ "seed": "first 8 bytes of SHA-256(SHA-256 of this file in hex + ':' + name of the fleet)",
+ "fleets": {
+  "new_robots": {
+   "label": "New robots, same conditions",
+   "gated": true,
+   "robots": 1000,
+   "hours": 5000,
+   "skip_hours": 0,
+   "config": {
+    "fault_rate_per_h": 0.0011111111111111111,
+    "intermittent_share": 0.35,
+    "held_out_faults": false,
+    "sensor_fault_rate_per_h": 0.0004,
+    "missing_rate": 0.004,
+    "gap_rate_per_h": 0.0008333333333333334,
+    "preventive_share": 0.0,
+    "workload_scale": 1.0,
+    "site_temp_c": 22.0,
+    "profiles": [
+     "ward",
+     "pharmacy",
+     "night",
+     "laboratory"
+    ],
+    "random_start": false
+   }
+  },
+  "later": {
+   "label": "New robots, months later",
+   "gated": true,
+   "robots": 400,
+   "hours": 9000,
+   "skip_hours": 6000,
+   "config": {
+    "fault_rate_per_h": 0.0011111111111111111,
+    "intermittent_share": 0.35,
+    "held_out_faults": false,
+    "sensor_fault_rate_per_h": 0.0004,
+    "missing_rate": 0.004,
+    "gap_rate_per_h": 0.0008333333333333334,
+    "preventive_share": 0.0,
+    "workload_scale": 1.0,
+    "site_temp_c": 22.0,
+    "profiles": [
+     "ward",
+     "pharmacy",
+     "night",
+     "laboratory"
+    ],
+    "random_start": false
+   }
+  },
+  "heavy_use": {
+   "label": "35% more work",
+   "gated": true,
+   "robots": 400,
+   "hours": 5000,
+   "skip_hours": 0,
+   "config": {
+    "fault_rate_per_h": 0.0011111111111111111,
+    "intermittent_share": 0.35,
+    "held_out_faults": false,
+    "sensor_fault_rate_per_h": 0.0004,
+    "missing_rate": 0.004,
+    "gap_rate_per_h": 0.0008333333333333334,
+    "preventive_share": 0.0,
+    "workload_scale": 1.35,
+    "site_temp_c": 22.0,
+    "profiles": [
+     "ward",
+     "pharmacy",
+     "night",
+     "laboratory"
+    ],
+    "random_start": false
+   }
+  },
+  "hot_site": {
+   "label": "Site 8 \u00b0C warmer",
+   "gated": true,
+   "robots": 400,
+   "hours": 5000,
+   "skip_hours": 0,
+   "config": {
+    "fault_rate_per_h": 0.0011111111111111111,
+    "intermittent_share": 0.35,
+    "held_out_faults": false,
+    "sensor_fault_rate_per_h": 0.0004,
+    "missing_rate": 0.004,
+    "gap_rate_per_h": 0.0008333333333333334,
+    "preventive_share": 0.0,
+    "workload_scale": 1.0,
+    "site_temp_c": 30,
+    "profiles": [
+     "ward",
+     "pharmacy",
+     "night",
+     "laboratory"
+    ],
+    "random_start": false
+   }
+  },
+  "bad_sensors": {
+   "label": "Five times more sensor trouble",
+   "gated": true,
+   "robots": 400,
+   "hours": 5000,
+   "skip_hours": 0,
+   "config": {
+    "fault_rate_per_h": 0.0011111111111111111,
+    "intermittent_share": 0.35,
+    "held_out_faults": false,
+    "sensor_fault_rate_per_h": 0.002,
+    "missing_rate": 0.02,
+    "gap_rate_per_h": 0.004166666666666667,
+    "preventive_share": 0.0,
+    "workload_scale": 1.0,
+    "site_temp_c": 22.0,
+    "profiles": [
+     "ward",
+     "pharmacy",
+     "night",
+     "laboratory"
+    ],
+    "random_start": false
+   }
+  },
+  "beyond_training": {
+   "label": "70% more work, site 13 \u00b0C warmer",
+   "gated": false,
+   "robots": 400,
+   "hours": 5000,
+   "skip_hours": 0,
+   "config": {
+    "fault_rate_per_h": 0.0011111111111111111,
+    "intermittent_share": 0.35,
+    "held_out_faults": false,
+    "sensor_fault_rate_per_h": 0.0004,
+    "missing_rate": 0.004,
+    "gap_rate_per_h": 0.0008333333333333334,
+    "preventive_share": 0.0,
+    "workload_scale": 1.7,
+    "site_temp_c": 35,
+    "profiles": [
+     "ward",
+     "pharmacy",
+     "night",
+     "laboratory"
+    ],
+    "random_start": false
+   }
+  }
+ }
+}
