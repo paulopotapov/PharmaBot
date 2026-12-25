@@ -2,7 +2,8 @@ import { useState } from "react";
 import { useApp } from "../context";
 import { ago, hours, percent, robotRisk, usePoll, worstLevel } from "../lib";
 import { FleetView } from "../twin/FleetView";
-import { Figure, Panel, Status, levelMark, levelText } from "../ui";
+import { TwinView } from "../twin/TwinView";
+import { Figure, Panel, RobotPicker, Status, Tabs, levelMark, levelText } from "../ui";
 
 const SHOWN = 4;
 
@@ -11,6 +12,9 @@ export function Overview() {
   const orders = usePoll(() => source.workOrders(), 5000, []);
   const quality = usePoll(() => source.quality(30), 10_000, []);
   const [all, setAll] = useState(false);
+  const [view, setView] = useState<"fleet" | "single">("fleet");
+  const [selectedId, setSelectedId] = useState("");
+  const selected = fleet.robots.find((r) => r.id === selectedId) ?? fleet.robots[0];
   const total = fleet.robots.length;
   const due = fleet.robots.filter((r) => worstLevel(r) === "critical").length;
   const soon = fleet.robots.filter((r) => worstLevel(r) === "warning").length;
@@ -28,10 +32,26 @@ export function Overview() {
       : "The whole fleet is healthy";
   return (
     <>
-      <div className="hero">
-        <FleetView robots={fleet.robots} onOpen={(id) => open("twin", id, null)} />
-        <div className="hero-text"><h1>{headline}</h1><p>Select a robot to open its digital twin.</p></div>
-      </div>
+      <section className="fleet-hero">
+        <header className="fleet-header">
+          <div><h1>Fleet overview</h1><p>{headline}</p></div>
+          <div className="fleet-controls">
+            <Tabs label="Robot visualization" tabs={{ fleet: "Fleet view", single: "Single robot" }} value={view} onChange={setView} />
+            {view === "single" && <RobotPicker robots={fleet.robots} value={selected.id} onChange={setSelectedId} />}
+          </div>
+        </header>
+        <div className="hero">
+          {view === "fleet"
+            ? <FleetView robots={fleet.robots} onOpen={(id) => { setSelectedId(id); setView("single"); }} />
+            : <TwinView robot={selected} components={spec.components} selected={null} onSelect={(key) => open("twin", selected.id, key)}
+                seeThrough={false} explode={0} motion={false} fanRpm={0} presentation />}
+        </div>
+        <footer className="fleet-footer">
+          <span>{view === "fleet" ? `${total} robots · Select a unit to inspect` : "Drag to rotate · Scroll to zoom"}</span>
+          {view === "single" && <button className="quiet" onClick={() => open("twin", selected.id, null)}>Open digital twin ↗</button>}
+          {view === "fleet" && <span>Recorded or live simulated telemetry</span>}
+        </footer>
+      </section>
       <div className="page">
         <section className="kpis" aria-label="Fleet at a glance">
           <Figure label="Working now" value={`${working} of ${total}`} note={working < total ? `${total - working} in repair` : "None in repair"} mark={working < total ? "repair" : "good"} />

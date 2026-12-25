@@ -38,7 +38,7 @@ export function Models() {
   );
   const Body = { life: Life, anomaly: Anomaly, conditions: Conditions, why: Why, speed: Speed, training: Training }[view];
   return (
-    <div className="page">
+    <div className="page analysis-page">
       <div className="toolbar"><h1>AI models</h1><Tabs label="Model views" tabs={VIEWS} value={view} onChange={setView} /></div>
       {evaluation.error && view !== "life" && view !== "anomaly" && view !== "training" && <p className="error">{evaluation.error}</p>}
       <Body models={models.data} reload={models.reload} promote={promote} evaluation={evaluation.data} />
