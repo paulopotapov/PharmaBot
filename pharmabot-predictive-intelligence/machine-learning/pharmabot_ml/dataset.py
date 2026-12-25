@@ -44,14 +44,11 @@ OPERATION = (
 )  # fmt: skip
 # robots that no weight is trained on: they turn raw answers into lives, ranges and risks. Some
 # parts fail less than once per robot, and with 480 robots their ranges were up to 4 points off.
-# Several fleets instead of one, because they can be simulated one after the other to save memory.
-# The last two are recorded only after 5,000 hours of work
+# Several fleets instead of one, because they can be simulated one after the other to save memory
 CALIBRATION = tuple(
-    DatasetSpec(f"calibration_{seed}", robots, 5000 + worked, seed, skip_hours=worked)
-    for robots, seed, worked in (
-        (480, 3001, 0), (240, 3010, 0), (240, 3011, 0), (240, 3014, 5000), (240, 3015, 5000),
-    )
-)  # fmt: skip
+    DatasetSpec(f"calibration_{seed}", robots, 5000, seed)
+    for robots, seed in ((480, 3001), (240, 3010), (240, 3011))
+)
 CALIBRATION_STRIDE = 24  # hours between two windows of a robot
 BASE = DatasetSpec("new_robots", 40, 5000, 555)
 SHIFTED: dict[str, tuple[str, DatasetSpec]] = {
@@ -228,3 +225,13 @@ def join(parts: list[Labels]) -> Labels:
 
 def cleaned(h: History):
     return clean(h.channels, axis=1)
+
+
+def features(h: History, norm: Normaliser, robots: int = 40) -> np.ndarray:
+    """What the models read of a fleet, (robot, hour, feature). A few robots at a time, because
+    the steps in between need several times the memory of the result."""
+    out = np.empty((*h.age_h.shape[:2], N_FEATURES), np.float32)
+    for i in range(0, len(out), robots):
+        k = slice(i, i + robots)
+        out[k] = norm.features(clean(h.channels[k], axis=1), h.age_h[k])
+    return out

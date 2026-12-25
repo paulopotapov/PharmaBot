@@ -24,7 +24,7 @@ from torch import nn
 
 from . import dataset as ds
 from .calibration import fit_life_table
-from .combine import run, tree_inputs, trees_to_onnx
+from .combine import component_weights, run, tree_inputs, trees_to_onnx
 from .evaluate import (
     alarm_metrics,
     anomaly_metrics,
@@ -57,7 +57,7 @@ class Fleet:
     """The history of some robots and what the models read of it."""
 
     def __init__(self, h: ds.History, norm: ds.Normaliser):
-        self.h, self.x = h, norm.features(ds.cleaned(h), h.age_h)
+        self.h, self.x = h, ds.features(h, norm)
 
 
 Predictor = Callable[[Fleet, ds.Split], Raw]
@@ -79,7 +79,7 @@ class Data(Fleet):
         self.train_r, self.val_r, self.test_r = ds.split_robots(usual)
         cleaned = ds.cleaned(self.h)
         self.norm = ds.Normaliser.fit(cleaned.channels[self.train_r])
-        self.x = self.norm.features(cleaned, self.h.age_h)
+        self.x = ds.features(self.h, self.norm)
         self.signals = self.norm.signals(cleaned)
         self.dataset = ds.describe(self.specs, self.h)
         self.reference = self._reference(cleaned.channels)
@@ -208,16 +208,23 @@ def train_prognosis(cfg: TrainConfig, data: Data, progress: Progress = lambda _:
     }
 
 
-def calibrate(predictor: Predictor, norm: ds.Normaliser) -> dict:
-    """Fits what turns raw answers into lives, ranges and risks. The robots used here have
-    trained no weight and stopped no training, so the errors on them are honest."""
+def calibration_answers(
+    predictor: Predictor, norm: ds.Normaliser
+) -> tuple[np.ndarray, np.ndarray, ds.Labels]:
+    """Raw answers for robots that have trained no network and stopped no training, so the errors
+    on them are honest."""
     parts = []
     for spec in ds.CALIBRATION:
         fleet = Fleet(ds.simulate(spec), norm)
         s = ds.windows(fleet.h, np.arange(spec.robots), ds.CALIBRATION_STRIDE)
         parts.append((*predictor(fleet, s), ds.labels(fleet.h, s)))
     share, risk = (np.concatenate([p[i] for p in parts]) for i in (0, 1))
-    y = ds.join([p[2] for p in parts])
+    return share, risk, ds.join([p[2] for p in parts])
+
+
+def calibrate(predictor: Predictor, norm: ds.Normaliser) -> dict:
+    """Fits what turns raw answers into lives, ranges and risks."""
+    share, risk, y = calibration_answers(predictor, norm)
     return {
         "life_table": fit_life_table(np.clip(share, 0, 1) * RUL_CAP_H, y),
         "calibration": fit_calibration(risk, y),
@@ -244,6 +251,17 @@ def run_windows(blob: bytes, fleet: Fleet, s: ds.Split) -> Raw:
     """An ONNX file on the windows of a fleet."""
     parts = [run(blob, ds.gather(fleet.x, b)) for b in batches(s)]
     return np.concatenate([p[0] for p in parts]), np.concatenate([p[1] for p in parts])
+
+
+def fit_weights(blobs: list[bytes], norm: ds.Normaliser) -> np.ndarray:
+    """What each of these models counts for each component in a mixture, (model, component)."""
+
+    def side_by_side(fleet: Fleet, s: ds.Split) -> Raw:
+        each = [run_windows(blob, fleet, s) for blob in blobs]
+        return np.stack([e[0] for e in each], -1), np.stack([e[1] for e in each], -1)
+
+    share, _, y = calibration_answers(side_by_side, norm)
+    return component_weights(np.clip(share, 0, 1) * RUL_CAP_H, y)
 
 
 def score_graph(blob: bytes, data: Data) -> dict:

@@ -19,6 +19,7 @@ import time
 from pathlib import Path
 
 import torch
+from pharmabot_sim.spec import COMPONENT_KEYS
 
 from . import dataset as ds
 from .combine import average
@@ -36,6 +37,7 @@ from .train import (
     BASELINES,
     Data,
     TrainConfig,
+    fit_weights,
     score_graph,
     train_anomaly,
     train_gbm,
@@ -44,8 +46,14 @@ from .train import (
 
 ROOT = Path(__file__).resolve().parent.parent
 NETWORKS = list(PROGNOSIS_MODELS)
-# averages are built from finished members, so they are trained last
-AVERAGES = {"pair": ["gru", "gbm"], "ensemble": NETWORKS, "hybrid": [*NETWORKS, "gbm"]}
+# built from finished members, so they are trained last. In the mixture every component has its
+# own weights, in the others all members count the same
+AVERAGES = {
+    "mixture": ["gru", "gbm"],
+    "pair": ["gru", "gbm"],
+    "ensemble": NETWORKS,
+    "hybrid": [*NETWORKS, "gbm"],
+}
 BUILD, ARTIFACTS = ROOT / "build", ROOT / "artifacts"
 FINAL = ROOT.parent / "benchmarks/results/validation/final/results.json"
 
@@ -81,9 +89,17 @@ def train(name: str, robots: int | None, epochs: int, threads: int, seed: int) -
     elif name == "gbm":
         records = [graph_record("gbm", train_gbm(data), data)]
     elif name in AVERAGES:
-        blob = average([load(BUILD, f"prognosis-{m}")["onnx"] for m in AVERAGES[name]])
+        members = AVERAGES[name]
+        blobs = [load(BUILD, f"prognosis-{m}")["onnx"] for m in members]
+        weights = fit_weights(blobs, data.norm) if name == "mixture" else None
+        blob = average(blobs, weights)
         records = [graph_record(name, {"onnx": blob, **score_graph(blob, data)}, data)]
-        records[0]["meta"]["members"] = AVERAGES[name]
+        records[0]["meta"]["members"] = members
+        if weights is not None:
+            records[0]["meta"]["weights"] = {
+                c: dict(zip(members, w.round(3).tolist(), strict=True))
+                for c, w in zip(COMPONENT_KEYS, weights.T, strict=True)
+            }
     else:
         cfg.model = name
         result = train_prognosis(cfg, data, progress)

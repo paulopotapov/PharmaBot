@@ -7,7 +7,7 @@ from pharmabot_api.inference import Model, anomaly_scores, history_windows
 from pharmabot_features.outputs import calibrate, interpret
 from pharmabot_features.pipeline import WARMUP
 from pharmabot_ml import dataset as ds
-from pharmabot_ml.combine import run, tree_inputs, trees_to_onnx
+from pharmabot_ml.combine import average, component_weights, run, tree_inputs, trees_to_onnx
 from pharmabot_ml.evaluate import alarm_metrics, fit_calibration
 from pharmabot_ml.export import to_onnx
 from pharmabot_ml.models import PROGNOSIS_MODELS, Autoencoder
@@ -101,6 +101,12 @@ def test_serving_builds_the_same_windows_as_training(fleet, champions):
     np.testing.assert_array_equal(used, [0, 1, 2])
     split = ds.Split(np.full(3, 3), ends)
     np.testing.assert_allclose(w.prognosis, ds.gather(features, split), atol=1e-5)
+
+
+def test_features_do_not_depend_on_how_many_robots_are_read_at_once(fleet):
+    norm = ds.Normaliser.fit(ds.cleaned(fleet).channels)
+    whole = norm.features(ds.cleaned(fleet), fleet.age_h)
+    assert np.array_equal(ds.features(fleet, norm, robots=3), whole)
 
 
 def test_champion_beats_a_fixed_schedule_on_new_robots(fleet, champions):
@@ -213,3 +219,22 @@ def test_exported_boosting_answers_like_scikit_learn(fleet, champions):
         gap = np.abs(rul[:, c] * RUL_CAP_H - np.clip(lives[c].predict(x), 0, RUL_CAP_H))
         assert (gap > 0.01).mean() < 0.001 and gap.mean() < 0.005
         assert np.abs(risk[:, c] - risks[c].predict_proba(x)[:, 1]).mean() < 1e-4
+
+
+def test_a_mixture_counts_each_model_differently_for_each_component(fleet, champions):
+    """The merged file must answer exactly like its members, weighted by hand."""
+    torch.manual_seed(0)
+    blobs = [to_onnx(PROGNOSIS_MODELS[name]()) for name in ("gru", "lstm")]
+    x = ds.gather(Fleet(fleet, champions["prognosis"].normaliser).x, ds.windows(fleet, [0], 100))
+    weights = np.random.default_rng(0).dirichlet([1, 1], N_COMPONENTS).T
+    each = [run(blob, x) for blob in blobs]
+    for got, parts in zip(run(average(blobs, weights), x), zip(*each, strict=True), strict=True):
+        assert np.allclose(got, sum(w * p.clip(0, 1) for w, p in zip(weights, parts, strict=True)))
+
+
+def test_mixture_weights_recover_how_the_lives_were_mixed():
+    rng = np.random.default_rng(0)
+    forecasts = rng.uniform(0, 600, (500, N_COMPONENTS, 2))
+    truth = rng.dirichlet([1, 1], N_COMPONENTS)
+    life = np.einsum("wcm,cm->wc", forecasts, truth)
+    assert np.allclose(component_weights(forecasts, exact(life)), truth.T)

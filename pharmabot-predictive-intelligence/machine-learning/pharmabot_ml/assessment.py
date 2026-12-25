@@ -28,7 +28,7 @@ from .dataset import (
     Labels,
     Normaliser,
     Split,
-    cleaned,
+    features,
     gather,
     labels,
     windows,
@@ -122,7 +122,7 @@ class Scored:
 
 def score(blob: bytes, meta: dict, h: History, stride: int = 24) -> Scored:
     """A model on a fleet it has never seen, computed exactly as it is served."""
-    x = Normaliser.from_json(meta["normaliser"]).features(cleaned(h), h.age_h)
+    x = features(h, Normaliser.from_json(meta["normaliser"]))
     s = windows(h, np.arange(len(x)), stride)
     parts = [
         run(blob, gather(x, Split(s.robot[i : i + 8192], s.hour[i : i + 8192])))

@@ -1,4 +1,4 @@
-.PHONY: help env build up up-observability down reset logs test benchmarks docs test-integration lint cad train k8s-up k8s-open k8s-observe k8s-down gcp-up gcp-down demo app
+.PHONY: help env build up up-observability down reset logs test benchmarks docs test-integration lint cad train candidates k8s-up k8s-open k8s-observe k8s-down gcp-up gcp-down demo app
 COMPOSE = docker compose --project-directory infrastructure -f infrastructure/compose.yaml
 PY ?= .venv/bin/python
 
@@ -38,14 +38,14 @@ lint: .venv      ## Static checks
 cad: .venv       ## Rebuild the STEP and GLB files
 	$(PY) cad-models/build_robot.py
 NETWORKS = lstm lstm_physics gru tcn transformer survival
-OTHERS = age weibull ridge random_forest gbm autoencoder
 TRAIN = cd machine-learning && OMP_NUM_THREADS=1 xargs -P $(JOBS) -L 1 ../$(PY) -m pharmabot_ml.cli train
 JOBS ?= 4
-train: .venv     ## Retrain every shipped model (about 45 minutes on 4 cores)
-	printf '%s\n' $(NETWORKS) $(OTHERS) | ($(TRAIN))
-	printf '%s\n' ensemble hybrid | ($(TRAIN))
-	for s in 1 2; do for m in $(NETWORKS); do echo "$$m --seed $$s"; done; done | ($(TRAIN))
-	cd machine-learning && ../$(PY) -m pharmabot_ml.cli bundle
+train: .venv     ## Retrain the champion for remaining life (about 15 minutes on 2 cores)
+	printf '%s\n' gru gbm | ($(TRAIN))
+	echo mixture | ($(TRAIN))
+candidates: .venv  ## Retrain everything the champion was compared with (about 45 minutes on 4 cores)
+	printf '%s\n' $(NETWORKS) gbm | ($(TRAIN))
+	printf '%s\n' mixture pair ensemble hybrid | ($(TRAIN))
 benchmarks: .venv  ## Measure the shipped models again (about 20 minutes)
 	for b in conditions speed explanations policies bundle; do $(PY) benchmarks/evaluate_models.py $$b || exit 1; done
 docs: .venv      ## Refresh the API description and every table in README.md and docs/

@@ -1,7 +1,8 @@
 """Builds ONNX graphs out of other ONNX graphs.
 
 * `trees_to_onnx` makes gradient boosting deployable behind the same contract as the networks.
-* `average` merges any number of models into one graph that returns their mean.
+* `average` merges any number of models into one graph that returns their mean, or a mean with
+  other weights for every component, fitted by `component_weights`.
 """
 
 from __future__ import annotations
@@ -12,12 +13,13 @@ import numpy as np
 import onnx
 import onnxruntime as ort
 import torch
-from onnx import TensorProto, compose, helper
+from onnx import TensorProto, compose, helper, numpy_helper
 from pharmabot_sim.spec import N_CHANNELS, N_COMPONENTS, RUL_CAP_H, WINDOW
+from scipy.optimize import nnls
 from skl2onnx import to_onnx as sklearn_to_onnx
 from torch import nn
 
-from .dataset import N_FEATURES, summary
+from .dataset import N_FEATURES, Labels, summary
 
 OPSET = 18
 OUTPUTS = ("rul", "risk")
@@ -154,8 +156,21 @@ def trees_to_onnx(regressors: list, classifiers: list, sample: np.ndarray) -> by
     return blob
 
 
-def average(blobs: list[bytes]) -> bytes:
-    """Networks clip nothing themselves, so every member is clipped before averaging."""
+def component_weights(life_h: np.ndarray, y: Labels) -> np.ndarray:
+    """How much each model of a mixture counts for each component, (model, component): least
+    squares without negative weights on parts that fail within 30 days. `life_h` holds the
+    forecasts side by side, (window, component, model)."""
+    out = np.empty((life_h.shape[2], N_COMPONENTS))
+    for c in range(N_COMPONENTS):
+        fails = y.known[:, c] & (y.rul_h[:, c] < RUL_CAP_H)
+        weight, _ = nnls(life_h[fails, c].astype(np.float64), y.rul_h[fails, c])
+        out[:, c] = weight / weight.sum()
+    return out
+
+
+def average(blobs: list[bytes], weights: np.ndarray | None = None) -> bytes:
+    """Networks clip nothing themselves, so every member is clipped before averaging. `weights`
+    are (member, component); without them all members count the same."""
     models = []
     for i, blob in enumerate(blobs):
         m = onnx.load_from_string(blob)
@@ -164,13 +179,24 @@ def average(blobs: list[bytes]) -> bytes:
         )
     n = len(blobs)
     nodes = [helper.make_node("Clip", [f"m{i}_rul", "lo", "hi"], [f"rul{i}"]) for i in range(n)]
-    nodes += [
-        helper.make_node("Mean", [f"rul{i}" for i in range(n)], ["rul"]),
-        helper.make_node("Mean", [f"m{i}_risk" for i in range(n)], ["risk"]),
+    constants = [
+        helper.make_tensor("lo", TensorProto.FLOAT, [], [0.0]),
+        helper.make_tensor("hi", TensorProto.FLOAT, [], [1.0]),
     ]
-    lo = helper.make_tensor("lo", TensorProto.FLOAT, [], [0.0])
-    hi = helper.make_tensor("hi", TensorProto.FLOAT, [], [1.0])
-    return _join(models, nodes, [lo, hi], _output_infos(), [f"m{i}_window" for i in range(n)])
+    for out, member in (("rul", "rul{}"), ("risk", "m{}_risk")):
+        parts = [member.format(i) for i in range(n)]
+        if weights is None:
+            nodes.append(helper.make_node("Mean", parts, [out]))
+            continue
+        shares = [f"{out}_share{i}" for i in range(n)]
+        nodes += [
+            helper.make_node("Mul", [part, f"weight{i}"], [share])
+            for i, (part, share) in enumerate(zip(parts, shares, strict=True))
+        ]
+        nodes.append(helper.make_node("Sum", shares, [out]))
+    for i, w in enumerate([] if weights is None else weights):
+        constants.append(numpy_helper.from_array(w.astype(np.float32)[None], f"weight{i}"))
+    return _join(models, nodes, constants, _output_infos(), [f"m{i}_window" for i in range(n)])
 
 
 def run(blob: bytes, windows: np.ndarray, batch: int = 4096) -> tuple[np.ndarray, np.ndarray]:

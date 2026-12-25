@@ -9,12 +9,12 @@ import { Select } from "../Select";
 import { Bars, Figure, Panel, Status, Tabs } from "../ui";
 
 const NAME: Record<string, string> = {
-  ensemble: "Networks averaged", hybrid: "Networks and boosting averaged", lstm: "LSTM", lstm_physics: "LSTM with physics loss",
+  ensemble: "Networks averaged", hybrid: "Networks and boosting averaged", mixture: "GRU and boosting, weighted by component", lstm: "LSTM", lstm_physics: "LSTM with physics loss",
   gru: "GRU", tcn: "Temporal convolutions", transformer: "Time-series Transformer", survival: "Survival network",
   autoencoder: "Autoencoder", age: "Fixed schedule by age", weibull: "Weibull by age", ridge: "Linear regression",
   random_forest: "Random forest", gbm: "Gradient boosting", isolation_forest: "Isolation forest", pca: "PCA", zscore: "Z-score",
 };
-// models since PPI-1200 also learn from robots that work more or less than usual
+// models since PPI-1200 also learn from robots of other age, work and temperature
 const name = (n: string): string => n.endsWith("_varied") ? `${name(n.replace("_varied", ""))}, varied robots` : NAME[n] ?? n;
 const STAGE = { champion: "In production", candidate: "Ready to promote", archived: "Not in use", baseline: "Comparison only" };
 const TRAINABLE = ["gbm", "lstm", "lstm_physics", "gru", "tcn", "transformer", "survival", "autoencoder"];

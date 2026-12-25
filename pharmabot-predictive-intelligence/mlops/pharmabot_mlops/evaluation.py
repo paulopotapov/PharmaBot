@@ -92,7 +92,7 @@ def storable(value: object) -> object:
 def sample(s: assessment.Scored, h: ds.History, meta: dict, n: int = 64) -> np.ndarray:
     """Real windows for the stopwatch: trees take other branches on random numbers."""
     pick = np.linspace(0, len(s.robot) - 1, n).astype(int)
-    x = ds.Normaliser.from_json(meta["normaliser"]).features(ds.cleaned(h), h.age_h)
+    x = ds.features(h, ds.Normaliser.from_json(meta["normaliser"]))
     return ds.gather(x, ds.Split(s.robot[pick], s.hour[pick]))
 
 
