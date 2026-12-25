@@ -185,12 +185,12 @@ Simulator and data come first because every model result depends on them. The in
 
 ## Follow-up
 
-Added after version 2 was finished. The text above is unchanged.
+Added after version 2 was finished, and amended for PPI-1200. The text above is unchanged. The [debt register](../technical-debt.md) continues this list with everything found since.
 
 | ID | State | What was done |
 |---|---|---|
-| F-01 | Closed | Ranges must hold for parts in their last 30 days, and that coverage is reported ([card](../cards/prognosis-model.md)) |
-| F-02 | **Open** | Smaller, but every model is still optimistic in the last three days. The cards say so. |
+| F-01 | Closed | Reopened after release 2.0.0, where the battery range held 70.2%. Every component now has its own table, and on 1,000 new robots the 80% range holds 78.9% to 82.5% ([report](../validation/scientific-report.md)) |
+| F-02 | Closed | The forecast leans to the careful side near a failure. In the final 72 hours the mean error falls from +18.9 h to -0.9 h on the same robots |
 | F-03 | Closed | A bad reading becomes missing and the rest of the sample is kept |
 | F-04 | Closed | Samples are placed on an hourly grid, so a gap stays a gap |
 | F-05 | Closed | Identical neutral robots, colour only on the badges, custom dropdowns, new hospital floor |

@@ -9,7 +9,7 @@ import { Select } from "../Select";
 import { Bars, Figure, Panel, Status, Tabs } from "../ui";
 
 const NAME: Record<string, string> = {
-  ensemble: "Networks averaged", hybrid: "Networks and boosting averaged", mixture: "GRU and boosting, weighted by component", lstm: "LSTM", lstm_physics: "LSTM with physics loss",
+  ensemble: "Networks averaged", hybrid: "Networks and boosting averaged", mixture: "GRU and boosting", lstm: "LSTM", lstm_physics: "LSTM with physics loss",
   gru: "GRU", tcn: "Temporal convolutions", transformer: "Time-series Transformer", survival: "Survival network",
   autoencoder: "Autoencoder", age: "Fixed schedule by age", weibull: "Weibull by age", ridge: "Linear regression",
   random_forest: "Random forest", gbm: "Gradient boosting", isolation_forest: "Isolation forest", pca: "PCA", zscore: "Z-score",

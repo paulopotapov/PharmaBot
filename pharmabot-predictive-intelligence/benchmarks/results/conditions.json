@@ -16,7 +16,7 @@
       "failures": 501,
       "warned_a_day_ahead": 0.9920159680638723,
       "median_lead_h": 147.0,
-      "false_alarms_per_robot_month": 0.014912389710451106
+      "false_alarms_per_robot_month": 0.014912389710451099
      }
     },
     "gbm": {
@@ -32,7 +32,7 @@
       "failures": 501,
       "warned_a_day_ahead": 0.9960079840319361,
       "median_lead_h": 147.0,
-      "false_alarms_per_robot_month": 0.06710575369702998
+      "false_alarms_per_robot_month": 0.06710575369702995
      }
     },
     "gru": {
@@ -48,7 +48,7 @@
       "failures": 501,
       "warned_a_day_ahead": 0.9860279441117764,
       "median_lead_h": 151.0,
-      "false_alarms_per_robot_month": 0.03728097427612776
+      "false_alarms_per_robot_month": 0.03728097427612775
      }
     },
     "hybrid": {
@@ -64,7 +64,7 @@
       "failures": 501,
       "warned_a_day_ahead": 0.9920159680638723,
       "median_lead_h": 147.0,
-      "false_alarms_per_robot_month": 0.01118429228283833
+      "false_alarms_per_robot_month": 0.011184292282838324
      }
     },
     "lstm": {
@@ -80,7 +80,7 @@
       "failures": 501,
       "warned_a_day_ahead": 0.9920159680638723,
       "median_lead_h": 141.0,
-      "false_alarms_per_robot_month": 0.04100907170374054
+      "false_alarms_per_robot_month": 0.041009071703740525
      }
     },
     "lstm_physics": {
@@ -96,7 +96,7 @@
       "failures": 501,
       "warned_a_day_ahead": 0.9880239520958084,
       "median_lead_h": 142.0,
-      "false_alarms_per_robot_month": 0.04100907170374054
+      "false_alarms_per_robot_month": 0.041009071703740525
      }
     },
     "survival": {
@@ -112,7 +112,7 @@
       "failures": 501,
       "warned_a_day_ahead": 0.9820359281437125,
       "median_lead_h": 143.0,
-      "false_alarms_per_robot_month": 0.01864048713806388
+      "false_alarms_per_robot_month": 0.018640487138063874
      }
     },
     "tcn": {
@@ -128,7 +128,7 @@
       "failures": 501,
       "warned_a_day_ahead": 0.9740518962075848,
       "median_lead_h": 143.5,
-      "false_alarms_per_robot_month": 0.03728097427612776
+      "false_alarms_per_robot_month": 0.03728097427612775
      }
     },
     "transformer": {
@@ -144,7 +144,23 @@
       "failures": 501,
       "warned_a_day_ahead": 0.9860279441117764,
       "median_lead_h": 149.5,
-      "false_alarms_per_robot_month": 0.014912389710451106
+      "false_alarms_per_robot_month": 0.014912389710451099
+     }
+    },
+    "mixture_varied": {
+     "mae_h": 23.023542404174805,
+     "mae_last30d_h": 63.01978302001953,
+     "bias_last72h_h": 1.1346019506454468,
+     "risk_pr_auc": 0.9516361205055244,
+     "brier": 0.009832506068050861,
+     "calibration_error": 0.0014616789266930499,
+     "interval_coverage": 0.9524356903193737,
+     "interval_coverage_last30d": 0.8102610030706243,
+     "alarms": {
+      "failures": 501,
+      "warned_a_day_ahead": 0.998003992015968,
+      "median_lead_h": 151.0,
+      "false_alarms_per_robot_month": 0.018640487138063874
      }
     }
    }
@@ -295,6 +311,22 @@
       "median_lead_h": 132.0,
       "false_alarms_per_robot_month": 0.05035669324381032
      }
+    },
+    "mixture_varied": {
+     "mae_h": 26.64910888671875,
+     "mae_last30d_h": 69.08750915527344,
+     "bias_last72h_h": 9.959552764892578,
+     "risk_pr_auc": 0.9355232982286603,
+     "brier": 0.01239496748894453,
+     "calibration_error": 0.0022911134874692447,
+     "interval_coverage": 0.9378934116659673,
+     "interval_coverage_last30d": 0.7649612403100775,
+     "alarms": {
+      "failures": 326,
+      "warned_a_day_ahead": 0.9631901840490797,
+      "median_lead_h": 146.5,
+      "false_alarms_per_robot_month": 0.05035669324381032
+     }
     }
    }
   },
@@ -314,7 +346,7 @@
       "failures": 1063,
       "warned_a_day_ahead": 0.9727187206020697,
       "median_lead_h": 122.5,
-      "false_alarms_per_robot_month": 0.04159314343332495
+      "false_alarms_per_robot_month": 0.04159314343332494
      }
     },
     "gbm": {
@@ -330,7 +362,7 @@
       "failures": 1063,
       "warned_a_day_ahead": 0.9840075258701787,
       "median_lead_h": 131.5,
-      "false_alarms_per_robot_month": 0.06428031257877492
+      "false_alarms_per_robot_month": 0.0642803125787749
      }
     },
     "gru": {
@@ -346,7 +378,7 @@
       "failures": 1063,
       "warned_a_day_ahead": 0.9727187206020697,
       "median_lead_h": 129.0,
-      "false_alarms_per_robot_month": 0.06049911772119993
+      "false_alarms_per_robot_month": 0.0604991177211999
      }
     },
     "hybrid": {
@@ -362,7 +394,7 @@
       "failures": 1063,
       "warned_a_day_ahead": 0.9746001881467544,
       "median_lead_h": 126.0,
-      "false_alarms_per_robot_month": 0.030249558860599966
+      "false_alarms_per_robot_month": 0.03024955886059995
      }
     },
     "lstm": {
@@ -378,7 +410,7 @@
       "failures": 1063,
       "warned_a_day_ahead": 0.9717779868297272,
       "median_lead_h": 117.0,
-      "false_alarms_per_robot_month": 0.04537433829089995
+      "false_alarms_per_robot_month": 0.04537433829089993
      }
     },
     "lstm_physics": {
@@ -394,7 +426,7 @@
       "failures": 1063,
       "warned_a_day_ahead": 0.9698965192850423,
       "median_lead_h": 118.0,
-      "false_alarms_per_robot_month": 0.0794050920090749
+      "false_alarms_per_robot_month": 0.07940509200907488
      }
     },
     "survival": {
@@ -410,7 +442,7 @@
       "failures": 1063,
       "warned_a_day_ahead": 0.9576669802445907,
       "median_lead_h": 115.0,
-      "false_alarms_per_robot_month": 0.02646836400302497
+      "false_alarms_per_robot_month": 0.02646836400302496
      }
     },
     "tcn": {
@@ -426,7 +458,7 @@
       "failures": 1063,
       "warned_a_day_ahead": 0.9689557855126999,
       "median_lead_h": 127.0,
-      "false_alarms_per_robot_month": 0.07562389715149992
+      "false_alarms_per_robot_month": 0.07562389715149988
      }
     },
     "transformer": {
@@ -442,7 +474,23 @@
       "failures": 1063,
       "warned_a_day_ahead": 0.9633113828786454,
       "median_lead_h": 124.5,
-      "false_alarms_per_robot_month": 0.05293672800604994
+      "false_alarms_per_robot_month": 0.05293672800604992
+     }
+    },
+    "mixture_varied": {
+     "mae_h": 38.920841217041016,
+     "mae_last30d_h": 68.25376892089844,
+     "bias_last72h_h": -1.3590738773345947,
+     "risk_pr_auc": 0.9533360796918569,
+     "brier": 0.020691605284810066,
+     "calibration_error": 0.002903531000213505,
+     "interval_coverage": 0.9005388202672044,
+     "interval_coverage_last30d": 0.7771621472865372,
+     "alarms": {
+      "failures": 1063,
+      "warned_a_day_ahead": 0.9971777986829727,
+      "median_lead_h": 150.0,
+      "false_alarms_per_robot_month": 0.07184270229392489
      }
     }
    }
@@ -593,6 +641,22 @@
       "median_lead_h": 133.0,
       "false_alarms_per_robot_month": 0.06793307334255883
      }
+    },
+    "mixture_varied": {
+     "mae_h": 36.822288513183594,
+     "mae_last30d_h": 65.30520629882812,
+     "bias_last72h_h": -2.964665412902832,
+     "risk_pr_auc": 0.958514250982553,
+     "brier": 0.01485738717019558,
+     "calibration_error": 0.0030419777365042165,
+     "interval_coverage": 0.92491193860863,
+     "interval_coverage_last30d": 0.8132494758909853,
+     "alarms": {
+      "failures": 806,
+      "warned_a_day_ahead": 1.0,
+      "median_lead_h": 153.5,
+      "false_alarms_per_robot_month": 0.04151465593156372
+     }
     }
    }
   },
@@ -612,7 +676,7 @@
       "failures": 583,
       "warned_a_day_ahead": 0.9897084048027445,
       "median_lead_h": 145.0,
-      "false_alarms_per_robot_month": 0.06076718571971137
+      "false_alarms_per_robot_month": 0.060767185719711354
      }
     },
     "gbm": {
@@ -628,7 +692,7 @@
       "failures": 583,
       "warned_a_day_ahead": 0.9948542024013722,
       "median_lead_h": 145.5,
-      "false_alarms_per_robot_month": 0.08735282947208509
+      "false_alarms_per_robot_month": 0.08735282947208507
      }
     },
     "gru": {
@@ -644,7 +708,7 @@
       "failures": 583,
       "warned_a_day_ahead": 0.9879931389365352,
       "median_lead_h": 144.5,
-      "false_alarms_per_robot_month": 0.07216103304215725
+      "false_alarms_per_robot_month": 0.07216103304215724
      }
     },
     "hybrid": {
@@ -660,7 +724,7 @@
       "failures": 583,
       "warned_a_day_ahead": 0.9931389365351629,
       "median_lead_h": 145.0,
-      "false_alarms_per_robot_month": 0.04937333839726549
+      "false_alarms_per_robot_month": 0.04937333839726547
      }
     },
     "lstm": {
@@ -676,7 +740,7 @@
       "failures": 583,
       "warned_a_day_ahead": 0.9845626072041166,
       "median_lead_h": 145.0,
-      "false_alarms_per_robot_month": 0.07216103304215725
+      "false_alarms_per_robot_month": 0.07216103304215724
      }
     },
     "lstm_physics": {
@@ -692,7 +756,7 @@
       "failures": 583,
       "warned_a_day_ahead": 0.9897084048027445,
       "median_lead_h": 142.0,
-      "false_alarms_per_robot_month": 0.07216103304215725
+      "false_alarms_per_robot_month": 0.07216103304215724
      }
     },
     "survival": {
@@ -708,7 +772,7 @@
       "failures": 583,
       "warned_a_day_ahead": 0.9811320754716981,
       "median_lead_h": 140.0,
-      "false_alarms_per_robot_month": 0.045575389289783524
+      "false_alarms_per_robot_month": 0.04557538928978352
      }
     },
     "tcn": {
@@ -724,7 +788,7 @@
       "failures": 583,
       "warned_a_day_ahead": 0.9845626072041166,
       "median_lead_h": 141.5,
-      "false_alarms_per_robot_month": 0.09874667679453097
+      "false_alarms_per_robot_month": 0.09874667679453095
      }
     },
     "transformer": {
@@ -740,7 +804,23 @@
       "failures": 583,
       "warned_a_day_ahead": 0.9862778730703259,
       "median_lead_h": 145.0,
-      "false_alarms_per_robot_month": 0.07595898214963921
+      "false_alarms_per_robot_month": 0.0759589821496392
+     }
+    },
+    "mixture_varied": {
+     "mae_h": 28.2801456451416,
+     "mae_last30d_h": 69.26314544677734,
+     "bias_last72h_h": 1.440671682357788,
+     "risk_pr_auc": 0.9484465596579845,
+     "brier": 0.01184732373803854,
+     "calibration_error": 0.001582219117638353,
+     "interval_coverage": 0.9375395619698697,
+     "interval_coverage_last30d": 0.786838503649635,
+     "alarms": {
+      "failures": 583,
+      "warned_a_day_ahead": 0.9965694682675815,
+      "median_lead_h": 148.0,
+      "false_alarms_per_robot_month": 0.060767185719711354
      }
     }
    }

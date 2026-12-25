@@ -1,76 +1,95 @@
 {
  "cpu": "x86_64",
  "threads": 1,
+ "batch": 64,
  "models": {
   "autoencoder": {
-   "latency_ms_p50": 0.0167084999702638,
-   "latency_ms_p95": 0.020363199837447606,
-   "windows_per_second": 538758.6326915086,
-   "memory_mb": 11.12109375,
+   "latency_ms_p50": 0.01646900000196183,
+   "latency_ms_p95": 0.022497099848806098,
+   "windows_per_second": 506695.9070129236,
+   "batch": 64,
+   "memory_mb": 13.352960000000003,
    "file_mb": 0.245062
   },
   "ensemble": {
-   "latency_ms_p50": 0.44918799994775327,
-   "latency_ms_p95": 0.5112271499001508,
-   "windows_per_second": 4559.803003541596,
-   "memory_mb": 51.6171875,
+   "latency_ms_p50": 0.528441500136978,
+   "latency_ms_p95": 0.5788259000610195,
+   "windows_per_second": 4260.2410870319745,
+   "batch": 64,
+   "memory_mb": 28.315647999999996,
    "file_mb": 1.820748
   },
   "gbm": {
-   "latency_ms_p50": 0.19868649997079046,
-   "latency_ms_p95": 0.25236619958377554,
-   "windows_per_second": 18396.970225964913,
-   "memory_mb": 73.1328125,
+   "latency_ms_p50": 0.2692694999950618,
+   "latency_ms_p95": 0.3009551499644658,
+   "windows_per_second": 8666.785654384334,
+   "batch": 64,
+   "memory_mb": 72.77363199999999,
    "file_mb": 7.060285
   },
   "gru": {
-   "latency_ms_p50": 0.06824149977546767,
-   "latency_ms_p95": 0.09992605014303979,
-   "windows_per_second": 26179.786451728298,
-   "memory_mb": 34.33203125,
+   "latency_ms_p50": 0.08842899978844798,
+   "latency_ms_p95": 0.14692900003865358,
+   "windows_per_second": 24516.44191113778,
+   "batch": 64,
+   "memory_mb": 20.492287999999995,
    "file_mb": 0.206719
   },
   "hybrid": {
-   "latency_ms_p50": 0.7216224998956022,
-   "latency_ms_p95": 0.756545649301188,
-   "windows_per_second": 3611.6234208312876,
-   "memory_mb": 108.0078125,
+   "latency_ms_p50": 0.915164499929233,
+   "latency_ms_p95": 1.0153404000448063,
+   "windows_per_second": 2756.07239186742,
+   "batch": 64,
+   "memory_mb": 87.10144,
    "file_mb": 8.881781
   },
   "lstm": {
-   "latency_ms_p50": 0.06927349977559061,
-   "latency_ms_p95": 0.09089619989026684,
-   "windows_per_second": 30778.618247761602,
-   "memory_mb": 40.15625,
+   "latency_ms_p50": 0.09145099988927541,
+   "latency_ms_p95": 0.11248009982409711,
+   "windows_per_second": 27345.262133027776,
+   "batch": 64,
+   "memory_mb": 22.179840000000006,
    "file_mb": 0.242982
   },
   "lstm_physics": {
-   "latency_ms_p50": 0.06891650036777719,
-   "latency_ms_p95": 0.09548220004944592,
-   "windows_per_second": 29041.48444450001,
-   "memory_mb": 40.5078125,
+   "latency_ms_p50": 0.0910015000954445,
+   "latency_ms_p95": 0.12307499985126923,
+   "windows_per_second": 28233.203614926748,
+   "batch": 64,
+   "memory_mb": 22.151168000000006,
    "file_mb": 0.242982
   },
   "survival": {
-   "latency_ms_p50": 0.07343349989241688,
-   "latency_ms_p95": 0.13272664982650886,
-   "windows_per_second": 23799.501324308978,
-   "memory_mb": 34.23828125,
+   "latency_ms_p50": 0.09044300009009021,
+   "latency_ms_p95": 0.12172949998330296,
+   "windows_per_second": 24544.49351030637,
+   "batch": 64,
+   "memory_mb": 20.619263999999994,
    "file_mb": 0.22126
   },
   "tcn": {
-   "latency_ms_p50": 0.0998860004983726,
-   "latency_ms_p95": 0.1548298998841346,
-   "windows_per_second": 13348.67805588108,
-   "memory_mb": 28.1640625,
+   "latency_ms_p50": 0.09741550002217991,
+   "latency_ms_p95": 0.11787715011450928,
+   "windows_per_second": 15444.7049401195,
+   "batch": 64,
+   "memory_mb": 18.178047999999997,
    "file_mb": 0.330283
   },
   "transformer": {
-   "latency_ms_p50": 0.10665350055205636,
-   "latency_ms_p95": 0.15242420049617061,
-   "windows_per_second": 35687.27530599965,
-   "memory_mb": 36.78125,
+   "latency_ms_p50": 0.09611850009605405,
+   "latency_ms_p95": 0.13046609976754553,
+   "windows_per_second": 32463.020056663452,
+   "batch": 64,
+   "memory_mb": 21.23776,
    "file_mb": 0.621253
+  },
+  "mixture_varied": {
+   "latency_ms_p50": 0.43674649987224257,
+   "latency_ms_p95": 0.5573298499484736,
+   "windows_per_second": 6045.619108214571,
+   "batch": 64,
+   "memory_mb": 81.07212799999999,
+   "file_mb": 7.466352
   }
  }
 }

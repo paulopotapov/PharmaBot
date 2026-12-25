@@ -29,7 +29,7 @@ import zipfile
 from pathlib import Path
 
 import numpy as np
-from common import BASELINE, ROOT, compare, environment, git, save, sha256
+from common import BASELINE, ROOT, bare, compare, environment, git, save, sha256
 
 if "PHARMABOT_BASELINE" not in os.environ:
     checkout = ROOT / "machine-learning/build/baseline"
@@ -298,21 +298,6 @@ def retrain() -> None:
             running.append(subprocess.Popen(command, cwd=TREE / "machine-learning"))  # noqa: S603
         time.sleep(2)
         running = [p for p in running if p.poll() is None]
-
-
-def bare(file: Path) -> tuple[bytes, dict[str, np.ndarray]]:
-    """An ONNX graph without the debug notes of the exporter, which name folders of the machine
-    that trained it, and its weights."""
-    import onnx
-
-    model = onnx.load(file)
-    g = model.graph
-    parts = [g.node, g.value_info, g.input, g.output, g.initializer, model.functions,
-             *(f.node for f in model.functions)]  # fmt: skip
-    for noted in [model, model.graph, *(item for part in parts for item in part)]:
-        del noted.metadata_props[:]
-    weights = {i.name: onnx.numpy_helper.to_array(i) for i in model.graph.initializer}
-    return model.SerializeToString(deterministic=True), weights
 
 
 def retrained() -> None:

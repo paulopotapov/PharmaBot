@@ -2,25 +2,32 @@
 
 **This is simulated data.** No reading comes from a physical robot.
 
-The dataset is not stored in the repository. It is generated from a specification in [`dataset.py`](../../machine-learning/pharmabot_ml/dataset.py), and the same specification always gives the same bytes:
+The dataset is not stored in the repository. It is generated from a specification in [`dataset.py`](../../machine-learning/pharmabot_ml/dataset.py), and the same specification always gives the same bytes. The new model for remaining life learned from these robots:
 
 <!-- table:data-facts -->
 | Property | Value |
 |---|---:|
-| Robots | 240 |
-| Operating hours per robot | 6,000 |
-| Robot hours | 1,440,000 |
-| Part failures | 3,552 |
-| Readings missing | 0.82% |
-| Hours with a fault | 2.16% |
-| Hours with a broken sensor | 2.43% |
-| Labels cut short by an early replacement | 6.0% |
+| Robots | 480 |
+| Robots with usual work at 22 °C | 240 |
+| Robots with other work | 240, 0.7 to 1.5 times as much, at 16 to 32 °C |
+| Robots that had worked for 6,000 h before | 120 |
+| Operating hours recorded per robot | 6,000 |
+| Robot hours | 2,880,000 |
+| Part failures | 9,079 |
+| Readings missing | 0.83% |
+| Hours with a fault | 2.13% |
+| Hours with a broken sensor | 2.31% |
+| Labels cut short by an early replacement | 5.9% |
 | Robots whose parts are replaced by age | 25% |
-| Seed | 1234 |
-| SHA-256 | `df69a65e5e16e627abbe397b2ec96cd9d3a30b091490318af209c97ff0766622` |
+| Seeds | 1234, and 1300 to 1309 |
+| SHA-256 | `7365bedf84c2c5dbafa895d0011fa62c6bc14efac0778dc48cdca709c6640519` |
 <!-- end -->
 
 The fingerprint covers every reading and label. Training recomputes it.
+
+The first 240 robots are the whole dataset of release 2.0.0, from which its models and the autoencoder learned ([its card](../../benchmarks/archive/v2.0.0/dataset.md)). The other half was added for PPI-1200. Robots that had already worked matter, because in a fleet that begins with new parts the only old parts are those that last.
+
+Other robots, with other seeds, calibrate, choose and judge the models. The [protocol](../validation/protocol.md) lists them.
 
 ## How wear works
 
@@ -41,6 +48,8 @@ The laws are textbook ones. The constants were chosen by hand to be plausible an
 ## How robots are used
 
 Four profiles (ward, pharmacy, night and laboratory) differ in workload, daily peak and weekend work. Room temperature follows the time of day and the season.
+
+In the added half, ten small fleets each have their own share of the usual work, from 0.7 to 1.5, and their own site temperature, from 16 to 32 °C.
 
 ## What goes wrong
 

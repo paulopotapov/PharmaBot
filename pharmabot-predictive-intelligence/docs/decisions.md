@@ -22,9 +22,9 @@ Every array is robots by hours by channels. pandas would flatten that and add an
 
 The serving image has no PyTorch. Networks, gradient boosting and averages of them all have the same inputs and outputs, so a promotion only swaps bytes. **Cost:** every architecture needs an export test.
 
-## 6. The champion is chosen on validation robots and promoted by a person
+## 6. The champion is chosen on development robots, judged once on others, and promoted by a person
 
-Test robots are reported, never used to choose. The gate can reject a model but never deploys one. The previous champion stays available for a rollback.
+Choosing and judging on the same robots flatters whoever wins, so they are kept apart. The robots that judge get their seed from the hash of the frozen model or protocol, and nobody can know them earlier ([protocol](validation/protocol.md)). The gate can reject a model but never deploys one. The previous champion stays available for a rollback. **Cost:** every verdict needs a new simulation of a few minutes. **Change it** when real robots arrive: they cannot be simulated again, so the number of looks at them has to be counted instead.
 
 ## 7. The planner solves a small integer program
 

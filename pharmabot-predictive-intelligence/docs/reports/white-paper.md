@@ -9,8 +9,8 @@ A delivery robot that stops in a corridor costs more than one that is serviced o
 Three results stand out:
 
 1. Reading sensors beats replacing parts by age by a wide margin.
-2. An average of different models beats every single one. No network on its own is clearly better than gradient boosting.
-3. The forecasts are optimistic in the last three days, and lose accuracy when robots work harder than in training.
+2. Two models, a GRU and gradient boosting, are almost as accurate together as seven. No network on its own is clearly better than gradient boosting.
+3. A forecast that is right on average is always too optimistic for the parts that fail first. It has to lean to the careful side near a failure, and how far can be calculated.
 
 ## 1. The problem
 
@@ -40,12 +40,19 @@ Six networks were compared (LSTM, GRU, temporal convolution, Transformer, LSTM w
 
 **Physics loss.** For two windows 24 hours apart, predicted life must not rise, and must fall by the hours that passed.
 
-**Ranges.** Quantiles of validation errors are taken twice: over all parts, and over parts that really are close to the end. The wider one is used. An [audit](../audit/PPI-000-technical-audit.md) of version 1 showed why. Its 80% range held 82.8% of the time overall, but only 65.1% for parts in their last 30 days.
+**Correction.** Two batteries give the same readings. One lasts 40 hours, the other 160. The best average answer is 100 hours, and it is 60 hours too optimistic for the one that fails first. No better average can change that. The platform therefore reads every raw forecast through a table per component. It minimises the absolute error under one condition: no mean error in the final 72 hours. The answer is a quantile of the true lives behind the same forecast, lower where a failure is likely to be near.
+
+**Ranges.** The same table holds the 10% and 90% quantiles of the true lives. They are fitted on parts that fail within 30 days, because healthy parts at the cap would hide errors on worn ones. An [audit](../audit/PPI-000-technical-audit.md) of version 1 showed why: its 80% range held 82.8% of the time overall, but only 65.1% for parts in their last 30 days.
+
+**Different robots for every step.** Training, calibration, development and the final evaluation each have their own. The final robots did not exist before the model was frozen, because their seeds come from the hash of the frozen protocol. [Protocol](../validation/protocol.md) and [results](../validation/scientific-report.md) are separate documents.
+
+On the 36 test robots of release 2.0.0:
 
 <!-- table:life -->
 | Model | MAE (h) | RMSE (h) | Median error (h) | Bias under 72 h (h) | 80% range holds | PR-AUC | Precision | Recall | F1 | Brier | ECE |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **Networks and boosting averaged** | 71.8 | 97.7 | 51.6 | +21.2 | 81.7% | 0.941 | 0.88 | 0.84 | 0.86 | 0.0101 | 0.0013 |
+| **GRU and boosting, weighted by component, varied robots** | 67.6 | 91.9 | 49.1 | +2.9 | 77.9% | 0.949 | 0.88 | 0.86 | 0.87 | 0.0095 | 0.0011 |
+| Networks and boosting averaged | 71.8 | 97.7 | 51.6 | +21.2 | 81.7% | 0.941 | 0.88 | 0.84 | 0.86 | 0.0101 | 0.0013 |
 | Networks averaged | 73.0 | 99.4 | 52.6 | +20.8 | 81.5% | 0.937 | 0.88 | 0.84 | 0.86 | 0.0105 | 0.0013 |
 | GRU | 76.3 | 104.0 | 55.4 | +18.5 | 82.3% | 0.924 | 0.86 | 0.83 | 0.84 | 0.0115 | 0.0010 |
 | Gradient boosting | 76.5 | 104.4 | 54.8 | +23.9 | 81.8% | 0.933 | 0.87 | 0.83 | 0.85 | 0.0107 | 0.0014 |
@@ -82,10 +89,10 @@ The players of a Shapley value [5] are the part's own readings, its age, how the
 |---|---:|
 | Explained windows | 200 |
 | Largest gap between the shares and the prediction | 0.000 h |
-| Life returned by restoring the top input | 457 h |
-| Life returned by restoring another input | 23 h |
-| Time for one explanation | 42 ms |
-| Rank correlation with integrated gradients | 0.96 |
+| Life returned by restoring the top input | 424 h |
+| Life returned by restoring another input | 16 h |
+| Time for one explanation | 5 ms |
+| Rank correlation with integrated gradients | 0.97 |
 <!-- end -->
 
 Integrated gradients [6] rank the inputs of the LSTM in nearly the same order.
@@ -97,9 +104,9 @@ For part *i* replaced in shift *s*, the cost is the chance of failing before *s*
 <!-- table:policies -->
 | Policy | Rule | Failures | Parts | Planned stops | Availability | Cost |
 |---|---:|---:|---:|---:|---:|---:|
-| Repair after a failure | Wait for the failure | 28.9 | 28.9 | 0.0 | 92.09% | €36,382 ± 1,687 |
-| Replace by age | At 70% of the typical life | 11.8 | 41.7 | 28.9 | 94.11% | €33,147 ± 1,029 |
-| Replace when predicted | Under 168 h of predicted life, or 30% risk | 0.1 | 32.0 | 31.3 | 97.12% | €19,683 ± 1,273 |
+| Repair after a failure | Wait for the failure | 29.1 | 29.1 | 0.0 | 92.03% | €36,645 ± 1,579 |
+| Replace by age | At 70% of the typical life | 12.0 | 41.6 | 28.7 | 94.09% | €33,176 ± 1,435 |
+| Replace when predicted | Under 168 h of predicted life, or 90% risk | 0.0 | 31.4 | 30.9 | 97.17% | €19,322 ± 1,159 |
 <!-- end -->
 
 Prices are assumptions, listed in the [benchmark report](benchmark-report.md#7-maintenance-policies).
@@ -109,20 +116,21 @@ Prices are assumptions, listed in the [benchmark report](benchmark-report.md#7-m
 <!-- table:conditions -->
 | Fleet | MAE, last 30 days (h) | Bias under 72 h (h) | PR-AUC | 80% range holds | Warned a day ahead | False alarms per robot and month |
 |---|---:|---:|---:|---:|---:|---:|
-| New robots, same conditions | 68.1 | +21.5 | 0.943 | 82.8% | 99.2% | 0.01 |
-| New robots, months later | 77.2 | +38.0 | 0.917 | 76.9% | 92.6% | 0.04 |
-| 35% more work | 93.9 | +27.6 | 0.921 | 72.1% | 97.5% | 0.03 |
-| Site 8 °C warmer | 78.8 | +21.3 | 0.938 | 78.1% | 99.8% | 0.03 |
-| Five times more sensor trouble | 73.6 | +21.0 | 0.939 | 80.7% | 99.3% | 0.05 |
+| New robots, same conditions | 63.0 | +1.1 | 0.952 | 81.0% | 99.8% | 0.02 |
+| New robots, months later | 69.1 | +10.0 | 0.936 | 76.5% | 96.3% | 0.05 |
+| 35% more work | 68.3 | -1.4 | 0.953 | 77.7% | 99.7% | 0.07 |
+| Site 8 °C warmer | 65.3 | -3.0 | 0.959 | 81.3% | 100.0% | 0.04 |
+| Five times more sensor trouble | 69.3 | +1.4 | 0.948 | 78.7% | 99.7% | 0.06 |
 <!-- end -->
 
-This is the most useful table for anyone planning a real deployment. Even inside a simulator, a fleet that works harder than the training fleet gets worse forecasts and ranges that are too narrow. The platform therefore compares live data with training data all the time and warns when they part.
+In release 2.0.0 heavier work broke the ranges of the motors, and no recalibration could repair that. What helped was to train on robots with different work, temperatures and ages. The lesson carries over to real fleets: record many kinds of use before trusting a forecast in any of them. Outside the training range the promises still break, so the platform compares live data with training data all the time and warns when they part.
 
 ## 9. What is missing
 
 - Physical data. Nothing here says how a real robot wears.
 - Faults that happen together, and failure modes nobody modelled.
-- A better answer to the optimism near failure. Until then, plan with the lower end of the range.
+- A forecast for old parts that is as good as for new ones. Beyond 6,000 hours of work it is [still too optimistic](../validation/scientific-report.md#old-parts).
+- A way to calibrate on the few failures that a real fleet will have.
 - A test of the Google Cloud installation, and of the training service inside Kubernetes.
 
 ## References

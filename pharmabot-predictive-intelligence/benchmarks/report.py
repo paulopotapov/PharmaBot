@@ -13,30 +13,13 @@ import re
 import sys
 from pathlib import Path
 
+from markdown_tables import model_name, percent, table
 from pharmabot_sim.spec import CHANNELS, COMPONENTS, FAULTS
+from validation_tables import Development, Final, Verification
 
 ROOT = Path(__file__).resolve().parent.parent
 ARTIFACTS = ROOT / "machine-learning/artifacts"
 BLOCK = re.compile(r"(<!-- table:([a-z-]+) -->\n).*?(<!-- end -->)", re.S)
-NAME = {
-    "ensemble": "Networks averaged",
-    "hybrid": "Networks and boosting averaged",
-    "gbm": "Gradient boosting",
-    "lstm": "LSTM",
-    "lstm_physics": "LSTM with physics loss",
-    "gru": "GRU",
-    "tcn": "Temporal convolutional network",
-    "transformer": "Transformer",
-    "survival": "Weibull survival network",
-    "random_forest": "Random forest",
-    "ridge": "Linear (ridge) regression",
-    "weibull": "Weibull by age",
-    "age": "Replacement by age",
-    "autoencoder": "Autoencoder",
-    "pca": "PCA",
-    "zscore": "Per-channel z-score",
-    "isolation_forest": "Isolation forest",
-}
 LABEL = {c.key: c.label for c in COMPONENTS} | {c.key: c.label for c in CHANNELS}
 LABEL |= {
     "age": "Age of the part",
@@ -50,23 +33,7 @@ POLICY = {
 }
 
 
-def percent(v: float | None, digits: int = 1) -> str:
-    return "n/a" if v is None else f"{100 * v:.{digits}f}%"
-
-
-def table(head: list[str], rows: list[list[str]]) -> str:
-    line = "|" + "|".join(["---", *["---:"] * (len(head) - 1)]) + "|"
-    return (
-        "\n".join(
-            ["| " + " | ".join(r) + " |" for r in [head]]
-            + [line]
-            + ["| " + " | ".join(r) + " |" for r in rows]
-        )
-        + "\n"
-    )
-
-
-class Tables:
+class Tables(Verification, Development, Final):
     def __init__(self) -> None:
         models = json.loads((ARTIFACTS / "registry.json").read_text())["models"]
         self.data = json.loads((ARTIFACTS / "evaluation.json").read_text())
@@ -82,7 +49,8 @@ class Tables:
         self.champion = next(m for m in self.prognosis if m["stage"] == "champion")
 
     def name(self, m: dict) -> str:
-        return f"**{NAME[m['name']]}**" if m["stage"] == "champion" else NAME[m["name"]]
+        label = model_name(m["name"])
+        return f"**{label}**" if m["stage"] == "champion" else label
 
     def summary(self) -> str:
         head = ["Model", "Mean error, last 30 days", "Failure within 7 days, PR-AUC"]
@@ -132,7 +100,7 @@ class Tables:
         for m in self.prognosis:
             if s := m["metrics"].get("seeds"):
                 mean, sd = s["mae_last30d_h"]
-                rows.append([NAME[m["name"]], str(s["runs"]), f"{mean:.1f} ± {sd:.1f}"])
+                rows.append([model_name(m["name"]), str(s["runs"]), f"{mean:.1f} ± {sd:.1f}"])
         return table(["Model", "Trainings", "MAE, last 30 days (h)"], rows)
 
     def alarms(self) -> str:
@@ -201,7 +169,10 @@ class Tables:
         return table(
             ["Model", *(r["label"] for r in fleets.values())],
             [
-                [NAME[n], *(f"{r['models'][n]['mae_last30d_h']:.1f}" for r in fleets.values())]
+                [
+                    model_name(n),
+                    *(f"{r['models'][n]['mae_last30d_h']:.1f}" for r in fleets.values()),
+                ]
                 for n in names
             ],
         )
@@ -256,7 +227,7 @@ class Tables:
             head,
             [
                 [
-                    NAME[k],
+                    model_name(k),
                     f"{s['latency_ms_p50']:.2f}",
                     f"{s['latency_ms_p95']:.2f}",
                     f"{s['windows_per_second']:,.0f}",
@@ -320,11 +291,28 @@ class Tables:
 
     def data_facts(self) -> str:
         d = self.dataset
+        fleets = d["fleets"]
+        usual, others = fleets[0], fleets[1:]
+        ends = {k: [f(o["config"][k] for o in others) for f in (min, max)]
+                for k in ("workload_scale", "site_temp_c")}  # fmt: skip
         return table(
             ["Property", "Value"],
             [
-                ["Robots", str(d["spec"]["robots"])],
-                ["Operating hours per robot", f"{d['spec']['hours']:,}"],
+                ["Robots", str(d["robots"])],
+                ["Robots with usual work at 22 °C", str(usual["robots"])],
+                [
+                    "Robots with other work",
+                    "{}, {:g} to {:g} times as much, at {:g} to {:g} °C".format(
+                        sum(o["robots"] for o in others),
+                        *ends["workload_scale"],
+                        *ends["site_temp_c"],
+                    ),
+                ],
+                [
+                    "Robots that had worked for 6,000 h before",
+                    str(sum(o["robots"] for o in others if o["skip_hours"])),
+                ],
+                ["Operating hours recorded per robot", f"{usual['hours']:,}"],
                 ["Robot hours", f"{d['robot_hours']:,}"],
                 ["Part failures", f"{d['failures']:,}"],
                 ["Readings missing", percent(d["missing_share"], 2)],
@@ -333,9 +321,9 @@ class Tables:
                 ["Labels cut short by an early replacement", percent(d["censored_share"])],
                 [
                     "Robots whose parts are replaced by age",
-                    percent(d["spec"]["config"]["preventive_share"], 0),
+                    percent(usual["config"]["preventive_share"], 0),
                 ],
-                ["Seed", str(d["spec"]["seed"])],
+                ["Seeds", f"{usual['seed']}, and {others[0]['seed']} to {others[-1]['seed']}"],
                 ["SHA-256", f"`{d['sha256']}`"],
             ],
         )

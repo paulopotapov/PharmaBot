@@ -1,143 +1,143 @@
 {
- "model": "hybrid",
+ "model": "mixture_varied",
  "windows": 200,
- "largest_additivity_error_h": 1.2969970669018949e-05,
- "seconds_per_explanation": 0.04153686249992461,
- "life_returned_by_top_input_h": 456.87188720703125,
- "life_returned_by_another_input_h": 22.5036563873291,
- "rank_agreement_with_integrated_gradients": 0.9556666666666667,
+ "largest_additivity_error_h": 1.1224051263525325e-05,
+ "seconds_per_explanation": 0.00526922950007247,
+ "life_returned_by_top_input_h": 423.50946044921875,
+ "life_returned_by_another_input_h": 15.96883773803711,
+ "rank_agreement_with_integrated_gradients": 0.9677619047619048,
  "mean_share": {
   "battery": {
-   "battery_soc": 0.0,
-   "battery_soh_pct": 0.22900766050937585,
-   "battery_res_mohm": 0.2972008741781946,
-   "battery_sag_v": 0.34447582936323706,
-   "battery_current_a": 0.005057663626627101,
-   "battery_temp_c": 0.10477760169763607,
+   "battery_soc": 0.0035146624768276945,
+   "battery_soh_pct": 0.3114119983904118,
+   "battery_res_mohm": 0.35367639909015347,
+   "battery_sag_v": 0.24631457091661552,
+   "battery_current_a": 0.00021966958906868147,
+   "battery_temp_c": 0.07197771214124349,
    "age": 0.0,
-   "operation": 0.017132844490274163,
-   "other": 0.0023475261346551954
+   "operation": 0.011655787538555269,
+   "other": 0.0012291998571240833
   },
   "motor_left": {
-   "motor_left_vib_mms": 0.6266076561031254,
-   "motor_left_temp_c": 0.19257608183883423,
-   "motor_left_current_a": 0.09343220593204835,
-   "age": 0.005545100358606324,
-   "operation": 0.03868460340537851,
-   "other": 0.043154352362007174
+   "motor_left_vib_mms": 0.6123032367596963,
+   "motor_left_temp_c": 0.1557121089028555,
+   "motor_left_current_a": 0.16185516428285332,
+   "age": 0.0033604944883407185,
+   "operation": 0.024330572263499474,
+   "other": 0.042438423302754734
   },
   "motor_right": {
-   "motor_right_vib_mms": 0.5014982742372637,
-   "motor_right_temp_c": 0.324185616964529,
-   "motor_right_current_a": 0.13819216978648452,
-   "age": 0.0023725510535420086,
-   "operation": 0.023605285780839612,
-   "other": 0.01014610217734121
+   "motor_right_vib_mms": 0.5624948505674504,
+   "motor_right_temp_c": 0.2515127298861278,
+   "motor_right_current_a": 0.16951017804027316,
+   "age": 0.0017130818968357888,
+   "operation": 0.01236377863114152,
+   "other": 0.0024053809781713715
   },
   "casters": {
-   "caster_vib_mms": 0.8540855996756975,
-   "caster_impact_g": 0.10073089506130568,
-   "age": 0.0014819744360296992,
-   "operation": 0.007993538669280577,
-   "other": 0.03570799215768638
+   "caster_vib_mms": 0.7503034541801719,
+   "caster_impact_g": 0.20958127819938935,
+   "age": 0.0029108014334049,
+   "operation": 0.01973406425973396,
+   "other": 0.017470401927299803
   },
   "lidar": {
-   "lidar_jitter_pct": 0.7457294781149788,
-   "lidar_temp_c": 0.04731789277886746,
-   "lidar_signal_pct": 0.2047978195358872,
+   "lidar_jitter_pct": 0.645322716964194,
+   "lidar_temp_c": 0.05305400157583015,
+   "lidar_signal_pct": 0.2942336975487106,
    "age": 0.0,
-   "operation": 9.014253096678432e-06,
-   "other": 0.002145795317169839
+   "operation": 1.0044263943516028e-05,
+   "other": 0.007379539647321858
   },
   "fan": {
-   "fan_rpm": 0.35323098594200936,
-   "fan_duty_pct": 0.6265735493148239,
+   "fan_rpm": 0.2860300743690755,
+   "fan_duty_pct": 0.6167229632529203,
    "age": 0.0,
-   "operation": 0.010807489069836003,
-   "other": 0.009387975673330707
+   "operation": 0.0027788330851513422,
+   "other": 0.09446812929285281
   },
   "controller": {
-   "ctrl_temp_c": 0.06926059667451563,
-   "ctrl_faults_ph": 0.09025042771570861,
-   "ctrl_comm_err_pct": 0.8404889756097758,
+   "ctrl_temp_c": 0.01014233580457946,
+   "ctrl_faults_ph": 0.05244952340609427,
+   "ctrl_comm_err_pct": 0.9369557987628869,
    "age": 0.0,
-   "operation": 0.0,
-   "other": 0.0
+   "operation": 0.00038503892011432147,
+   "other": 6.730310632502019e-05
   },
   "computer": {
-   "cpu_temp_c": 0.05103039469961826,
-   "cpu_load_pct": 0.0883423978528197,
-   "mem_used_pct": 0.15093992787350316,
+   "cpu_temp_c": 0.021297862967607006,
+   "cpu_load_pct": 0.06712588279920045,
+   "mem_used_pct": 0.10598374917531414,
    "age": 0.0,
-   "operation": 0.044930238562765096,
-   "other": 0.6647570410112938
+   "operation": 0.07681536279676025,
+   "other": 0.7287771422611182
   }
  },
  "permutation_importance_h": {
   "battery": {
-   "battery_soc": 0.0594329833984375,
-   "battery_soh_pct": 32.72222900390625,
-   "battery_res_mohm": 61.121063232421875,
-   "battery_sag_v": 75.84909057617188,
-   "battery_current_a": 0.38780975341796875,
-   "battery_temp_c": 21.1739501953125,
-   "age": 58.85943603515625,
-   "operation": 35.763755798339844,
-   "other": 43.90855407714844
+   "battery_soc": 0.20066452026367188,
+   "battery_soh_pct": 52.16218566894531,
+   "battery_res_mohm": 70.93851470947266,
+   "battery_sag_v": 43.97950744628906,
+   "battery_current_a": 0.7342529296875,
+   "battery_temp_c": 14.279029846191406,
+   "age": 69.77936553955078,
+   "operation": 10.884124755859375,
+   "other": 23.4456787109375
   },
   "motor_left": {
-   "motor_left_vib_mms": 149.5325164794922,
-   "motor_left_temp_c": 16.620887756347656,
-   "motor_left_current_a": 16.88805389404297,
-   "age": 69.24742126464844,
-   "operation": 30.622962951660156,
-   "other": 33.18236541748047
+   "motor_left_vib_mms": 151.36080932617188,
+   "motor_left_temp_c": 11.505931854248047,
+   "motor_left_current_a": 17.565845489501953,
+   "age": 60.916805267333984,
+   "operation": 11.221988677978516,
+   "other": 15.174564361572266
   },
   "motor_right": {
-   "motor_right_vib_mms": 119.22038269042969,
-   "motor_right_temp_c": 27.97759246826172,
-   "motor_right_current_a": 24.76744842529297,
-   "age": 69.4793701171875,
-   "operation": 23.389907836914062,
-   "other": 11.005325317382812
+   "motor_right_vib_mms": 125.72206115722656,
+   "motor_right_temp_c": 15.321395874023438,
+   "motor_right_current_a": 17.8787841796875,
+   "age": 63.23773193359375,
+   "operation": 7.8419342041015625,
+   "other": 10.764442443847656
   },
   "casters": {
-   "caster_vib_mms": 188.24658203125,
-   "caster_impact_g": 11.912185668945312,
-   "age": 42.645423889160156,
-   "operation": 29.30278778076172,
-   "other": 17.456863403320312
+   "caster_vib_mms": 170.08645629882812,
+   "caster_impact_g": 11.993057250976562,
+   "age": 42.316795349121094,
+   "operation": 9.207550048828125,
+   "other": 5.569679260253906
   },
   "lidar": {
-   "lidar_jitter_pct": 175.7350311279297,
-   "lidar_temp_c": 2.0464439392089844,
-   "lidar_signal_pct": 24.874340057373047,
-   "age": 39.279911041259766,
-   "operation": 3.6265335083007812,
-   "other": -2.864940643310547
+   "lidar_jitter_pct": 155.29136657714844,
+   "lidar_temp_c": 2.2462234497070312,
+   "lidar_signal_pct": 48.12359619140625,
+   "age": 48.456329345703125,
+   "operation": 0.5363922119140625,
+   "other": -1.3315620422363281
   },
   "fan": {
-   "fan_rpm": 173.65115356445312,
-   "fan_duty_pct": 110.39337158203125,
-   "age": 48.736106872558594,
-   "operation": 2.79571533203125,
-   "other": 16.1732177734375
+   "fan_rpm": 185.93943786621094,
+   "fan_duty_pct": 86.72080993652344,
+   "age": 49.92757034301758,
+   "operation": 2.255840301513672,
+   "other": 7.908626556396484
   },
   "controller": {
-   "ctrl_temp_c": 8.526573181152344,
-   "ctrl_faults_ph": 15.439666748046875,
-   "ctrl_comm_err_pct": 189.9739990234375,
-   "age": 46.297821044921875,
-   "operation": 1.8159294128417969,
-   "other": 9.545425415039062
+   "ctrl_temp_c": 0.9857749938964844,
+   "ctrl_faults_ph": 6.739173889160156,
+   "ctrl_comm_err_pct": 215.34515380859375,
+   "age": 52.499298095703125,
+   "operation": 0.17689132690429688,
+   "other": 2.292827606201172
   },
   "computer": {
-   "cpu_temp_c": 3.0127830505371094,
-   "cpu_load_pct": 22.896446228027344,
-   "mem_used_pct": 17.253128051757812,
-   "age": 27.013145446777344,
-   "operation": 99.06090545654297,
-   "other": 129.22024536132812
+   "cpu_temp_c": -0.9251518249511719,
+   "cpu_load_pct": 31.682575225830078,
+   "mem_used_pct": 6.104831695556641,
+   "age": 24.09842300415039,
+   "operation": 121.88546752929688,
+   "other": 153.3035888671875
   }
  }
 }

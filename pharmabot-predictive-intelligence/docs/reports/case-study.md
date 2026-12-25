@@ -24,16 +24,17 @@ Which robot needs work this week, on which part, why, and when is the best momen
 
 **Audit first.** Version 1 looked good on paper: its 80% ranges held 82.8% of the time. For parts that were really wearing out they held 65.1%. Healthy parts were hiding the problem. Version 2 judges ranges where a decision depends on them.
 
-**Keep the simple baseline.** Gradient boosting matched every single network. That result stayed in the tables, and the model in production averages both kinds.
+**Keep the simple baseline.** Gradient boosting matched every single network. That result stayed in the tables. Release 2.0.0 averaged it with six networks. The next model needs only one network beside it.
 
-**Test where it should fail.** The models were also scored on fleets that work harder, run hotter or have bad sensors. Accuracy drops there, and the report says by how much.
+**Test where it should fail.** The models were also scored on fleets that work harder, run hotter, are older or have bad sensors. Release 2.0.0 lost accuracy there. Its successor learned from such robots and was judged on others that did not exist before it was finished.
 
 ## Results
 
 <!-- table:summary -->
 | Model | Mean error, last 30 days | Failure within 7 days, PR-AUC |
 |---|---:|---:|
-| **Networks and boosting averaged** | 71.8 h | 0.941 |
+| **GRU and boosting, weighted by component, varied robots** | 67.6 h | 0.949 |
+| Networks and boosting averaged | 71.8 h | 0.941 |
 | Networks averaged | 73.0 h | 0.937 |
 | GRU | 76.3 h | 0.924 |
 | Gradient boosting | 76.5 h | 0.933 |
@@ -53,9 +54,9 @@ Simulated year, per robot:
 <!-- table:policies -->
 | Policy | Rule | Failures | Parts | Planned stops | Availability | Cost |
 |---|---:|---:|---:|---:|---:|---:|
-| Repair after a failure | Wait for the failure | 28.9 | 28.9 | 0.0 | 92.09% | €36,382 ± 1,687 |
-| Replace by age | At 70% of the typical life | 11.8 | 41.7 | 28.9 | 94.11% | €33,147 ± 1,029 |
-| Replace when predicted | Under 168 h of predicted life, or 30% risk | 0.1 | 32.0 | 31.3 | 97.12% | €19,683 ± 1,273 |
+| Repair after a failure | Wait for the failure | 29.1 | 29.1 | 0.0 | 92.03% | €36,645 ± 1,579 |
+| Replace by age | At 70% of the typical life | 12.0 | 41.6 | 28.7 | 94.09% | €33,176 ± 1,435 |
+| Replace when predicted | Under 168 h of predicted life, or 90% risk | 0.0 | 31.4 | 30.9 | 97.17% | €19,322 ± 1,159 |
 <!-- end -->
 
 ## What it does not prove

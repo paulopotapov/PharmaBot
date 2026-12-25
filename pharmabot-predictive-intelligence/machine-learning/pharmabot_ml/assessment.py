@@ -113,7 +113,8 @@ class Scored:
         out["bias_when_told_under_72h_h"] = self.by_robot(self.error, told)
         t = alarm_table(self.p.risk, self.y, self.robot, self.hour)
         out["warned_a_day_ahead"] = (t["warned"], t["failures"])
-        # months are shared by the components, so that their rates add up to the rate of a robot
+        # The robot's months are split evenly, so that all components together give the rate of the
+        # robot. The value of a single component is therefore eight times its own rate.
         share = np.repeat(t["months"][:, None], N_COMPONENTS, 1) / N_COMPONENTS
         out["false_alarms_per_robot_month"] = (t["false"], share)
         self.leads = t["leads"]

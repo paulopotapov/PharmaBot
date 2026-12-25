@@ -93,7 +93,7 @@ The weights were fitted on the calibration robots. They are what the two models 
 
 ## The final evaluation
 
-The frozen model was then judged once, on robots nobody could have known. TODO-FINAL ([results](scientific-report.md#5-final-evaluation))
+The frozen model was then judged once, on robots nobody could have known. It passed all 44 checks: the bias in the final 72 hours is -0.9 h, and the range holds 78.9% to 82.5% for every component. All seven models together were 0.2 h more accurate, which is within the noise. Recalibrated version 2 also passed, by a hair, and is 3.8 h less accurate ([results](scientific-report.md#5-final-evaluation)).
 
 ## The promotion gate
 
@@ -120,6 +120,7 @@ The old gate let a model through when its ranges held in 70% of the cases, on th
 
 - **It is simpler and faster.** Two models are trained instead of seven. A window takes 0.30 ms instead of 0.74 ms, and batches of 64 run 2.4 times as fast. Memory (80 instead of 85 MB) and file (7.5 instead of 8.9 MB) hardly change, because the trees are most of both.
 - **Operators see shorter lives close to a failure.** Parts that are told "less than 72 hours" last 21 hours longer than told, on average. Some will be changed earlier than necessary. This is the price of not being too optimistic.
+- **Two things get worse.** The computer is forecast 5 h less accurately, because one network carries it instead of six. Robots that work much harder cause more false alarms, still below the limit ([all regressions](scientific-report.md#what-got-worse)).
 - **One more thing depends on the calibration robots.** Besides the table and the ranges these are now the weights. New robots mean a new calibration of all three.
 - **Going back is possible.** All models of version 2 stay in the registry, byte for byte, and can be promoted again.
 - **The interface still trains single models.** The mixture comes from `make train`, just as the average of version 2 did.

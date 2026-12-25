@@ -3,9 +3,9 @@
     python -m pharmabot_ml.cli train gru --seed 0   one model or baseline -> build/
     python -m pharmabot_ml.cli ship gru             build/ -> artifacts/, as the new champion
 
-`make train` reproduces the shipped champion. Steps are separate processes so they can run in
-parallel. The other models of the registry are those of version 2.0.0. The code of that release
-trains them again, weight for weight (see docs/validation/verification-report.md).
+`make train` gives the shipped champion again, weight for weight. Steps are separate processes so
+they can run in parallel. The other models of the registry are those of version 2.0.0, and the
+code of that release gives them again (see docs/validation/verification-report.md).
 
 Which model to ship is not decided here. docs/validation/model-decision.md records how the
 champion was chosen, and benchmarks/validation/ holds the scripts and raw results behind it.

@@ -40,7 +40,7 @@ cad: .venv       ## Rebuild the STEP and GLB files
 NETWORKS = lstm lstm_physics gru tcn transformer survival
 TRAIN = cd machine-learning && OMP_NUM_THREADS=1 xargs -P $(JOBS) -L 1 ../$(PY) -m pharmabot_ml.cli train
 JOBS ?= 4
-train: .venv     ## Retrain the champion for remaining life (about 15 minutes on 2 cores)
+train: .venv     ## Retrain the champion for remaining life (about 20 minutes on 2 cores)
 	printf '%s\n' gru gbm | ($(TRAIN))
 	echo mixture | ($(TRAIN))
 candidates: .venv  ## Retrain everything the champion was compared with (about 45 minutes on 4 cores)

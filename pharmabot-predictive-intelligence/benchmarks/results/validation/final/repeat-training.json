@@ -1,0 +1,39 @@
+{
+ "environment": {
+  "date": "2026-12-25T04:17:26+00:00",
+  "commit": "c4689b1a34407f7f26444092d98c9d8850ca09e7",
+  "dirty": true,
+  "command": "python benchmarks/validation/repeat_training.py machine-learning/build/repeat/pharmabot-predictive-intelligence/machine-learning/build",
+  "python": "3.13.18",
+  "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "cores": 4,
+  "packages": {
+   "numpy": "2.5.5",
+   "scipy": "1.18.1",
+   "scikit-learn": "1.10.0",
+   "torch": "2.16.0",
+   "onnx": "1.24.0",
+   "onnxruntime": "1.32.0",
+   "skl2onnx": "1.21.0",
+   "onnxscript": "0.7.2"
+  }
+ },
+ "simulated": true,
+ "model": "mixture_varied",
+ "everything_identical": true,
+ "identical": {
+  "graph": true,
+  "network weights and trees": true,
+  "metrics": true,
+  "normaliser": true,
+  "life_table": true,
+  "calibration": true,
+  "calibrated_on": true,
+  "reference": true,
+  "dataset": true,
+  "members": true,
+  "weights": true
+ },
+ "bytes_identical": false
+}

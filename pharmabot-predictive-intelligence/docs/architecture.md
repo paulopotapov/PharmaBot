@@ -62,15 +62,21 @@ One sample summarises one operating hour. The simulator publishes one every 2 se
 
 ```mermaid
 flowchart LR
-  J[Training job<br>from the interface] --> T[Trainer] --> E[Scored on robots<br>it never saw]
+  J[Training job<br>from the interface] --> T[Trainer] --> E[Scored on robots<br>made for this model]
   E --> M[MLflow run]
-  E --> G{Gate: as good as<br>the champion?}
+  E --> G{Gate: passes<br>every check?}
   G -->|no| X[Kept out of production]
   G -->|yes| C[Candidate] --> H{Operator<br>promotes} --> P[Champion]
   P --> I[Inference replicas<br>swap model]
 ```
 
-New and current champion are scored on the same robots, which neither has seen. The gate also refuses a model whose 80% ranges hold in less than 70% of cases or whose risk is worse calibrated. An operator can go back to the previous champion with one button.
+**Every model is judged on its own robots.** Their seed is the hash of the finished model, so no training can aim at them, and judging the same model twice gives the same answer. The champion is scored on the same robots.
+
+**The gate checks six things:** ranges for every component, optimism close to a failure, failure detection, the width of the ranges, four changed fleets, and what the model costs to run. All limits are in [`gates.json`](../mlops/pharmabot_mlops/gates.json). One failed check keeps a model out, and so does missing evidence.
+
+**A person promotes.** Only models that passed can be put into production, or models that have served before. The previous champion is one button away. When a new release brings a new champion, an installation that already has one keeps it and offers the new one as a candidate.
+
+[Why the gate looks like this](validation/model-decision.md)
 
 ## Kubernetes
 

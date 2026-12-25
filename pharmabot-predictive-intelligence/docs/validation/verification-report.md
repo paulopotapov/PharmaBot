@@ -202,7 +202,7 @@ The new gate gives every model its own robots, with a seed taken from the finish
 |---|---|---|
 | Start the Mac application | No Mac | Compared file by file |
 | Install PyTorch from `download.pytorch.org` | The network of the test machine blocks it | The same version from PyPI |
-| Build the trainer image with its default package source | The same block | Its code was run outside the image. GitHub Actions builds the image |
+| Build the trainer image with its default package source | The same block | Built from PyPI. A training job of the new code ran in it. GitHub Actions builds the image the usual way after a merge |
 | Pull packages inside Docker without changes | The network inspects TLS traffic | Base images with the local certificate, outside the repository |
 | Google Cloud, trainer in Kubernetes, physical robot | Not part of this task, open since version 2 | Listed in the debt register |
 

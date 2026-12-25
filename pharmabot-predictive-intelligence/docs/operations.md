@@ -16,7 +16,9 @@ Set these in `infrastructure/.env`, then run `make up` again.
 
 ## Common tasks
 
-**Train and promote a model.** Sign in, open AI Models, choose an architecture and start. The trainer scores the result against the current champion on robots neither has seen. A model that is worse is archived. Otherwise it becomes a candidate and waits for somebody to press "Put in production". Inference switches without a restart.
+**Train and promote a model.** Sign in, open AI Models, choose an architecture and start. The trainer scores the result and the current champion on robots that neither has seen. A model that fails a check is archived, with the reason. Otherwise it becomes a candidate and waits for somebody to press "Put in production". Inference switches without a restart. A small training fleet is not enough: in a trial, boosting trained on 60 robots failed 8 checks. The shipped model learned from 480 robots.
+
+**Change what a model must pass.** Edit [`gates.json`](../mlops/pharmabot_mlops/gates.json) in a pull request, or set `PHARMABOT_GATES` to the path of another file for one installation.
 
 **Go back to the previous model.** AI Models shows a "Go back" button as soon as there is one.
 
@@ -25,6 +27,8 @@ Set these in `infrastructure/.env`, then run `make up` again.
 **Watch the platform itself.** `make up-observability` adds Grafana on <http://localhost:3000>, Prometheus on port 9090 and Jaeger on port 16686. Alert rules are in [`alerts.yml`](../infrastructure/observability/alerts.yml); Prometheus shows them, and sending them somewhere needs an Alertmanager.
 
 **Connect real robots.** See [Connecting robots](robot-integration.md).
+
+**Come from version 2.0.** Nothing has to be deleted. The model in production stays, and the new one appears under AI Models, ready to promote.
 
 **Come from version 1.** The telemetry contract and the tables changed. The migration stops with a message instead of guessing. `make reset` deletes the old data, then `make up` starts again.
 

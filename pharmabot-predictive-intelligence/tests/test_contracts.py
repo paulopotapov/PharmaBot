@@ -1,13 +1,21 @@
 """The CAD model, the component map, the simulator and the models must describe one robot."""
 
+import hashlib
 import json
 import struct
 import subprocess
 import sys
+from pathlib import Path
 
 import numpy as np
 from pharmabot_ml.dataset import N_FEATURES
+from pharmabot_ml.registry import identity
 from pharmabot_sim.spec import CHANNEL_KEYS, COMPONENTS, FAULTS, N_CHANNELS
+
+
+def serving(registry):
+    """The model for remaining life that a new installation starts with."""
+    return next(m for m in registry if m["task"] == "prognosis" and m["stage"] == "champion")
 
 
 def glb_parts(path):
@@ -46,24 +54,54 @@ def test_registry_is_deployable(root, registry):
     assert N_CHANNELS + len(COMPONENTS) + 1 == N_FEATURES
 
 
-def test_shipped_numbers_belong_to_one_dataset(root, registry):
-    """Every model was judged on the dataset that dataset.json describes."""
-    dataset = json.loads((root / "machine-learning/artifacts/dataset.json").read_text())
-    used = {m["meta"]["dataset"] for m in registry if m["stage"] != "baseline"}
-    assert used == {dataset["sha256"]}
-    evaluation = json.loads((root / "machine-learning/artifacts/evaluation.json").read_text())
-    assert evaluation["dataset"]["sha256"] == dataset["sha256"]
-    champion = next(
-        m["name"] for m in registry if m["task"] == "prognosis" and m["stage"] == "champion"
-    )
-    assert evaluation["explanations"]["model"] == champion
-    assert all(champion in r["models"] for r in evaluation["conditions"]["prognosis"].values())
+def test_shipped_numbers_belong_to_known_datasets(root, registry):
+    """The champion learned from the dataset that dataset.json describes, every other model from
+    the one of release 2.0.0."""
+
+    def read(file):
+        return json.loads((root / file).read_text())
+
+    now = read("machine-learning/artifacts/dataset.json")["sha256"]
+    before = read("benchmarks/archive/v2.0.0/dataset.json")["sha256"]
+    champion = serving(registry)
+    for m in registry:
+        if m["stage"] != "baseline":
+            assert m["meta"]["dataset"] == (now if m is champion else before), m["name"]
+    evaluation = read("machine-learning/artifacts/evaluation.json")
+    assert evaluation["dataset"]["sha256"] == now
+    assert evaluation["explanations"]["model"] == champion["name"]
+    for fleet in evaluation["conditions"]["prognosis"].values():
+        assert champion["name"] in fleet["models"]
 
 
-def test_champion_was_chosen_on_validation(registry):
-    deployable = [m for m in registry if m["task"] == "prognosis" and m["stage"] != "baseline"]
-    best = min(deployable, key=lambda m: m["metrics"]["val"]["mae_last30d_h"])
-    assert best["stage"] == "champion"
+def test_version_2_is_preserved(root):
+    """Every benchmark file of release 2.0.0 still exists byte for byte."""
+    published = json.loads((root / "benchmarks/results/validation/v2/hashes.json").read_text())
+    for name, about in published["files"].items():
+        copy = root / "benchmarks/archive/v2.0.0" / Path(name).name
+        kept = copy if copy.exists() else root / name
+        assert hashlib.sha256(kept.read_bytes()).hexdigest() == about["sha256"], name
+
+
+def test_champion_is_the_model_that_was_frozen_and_passed(root, registry):
+    """Chosen on development robots, judged once on robots whose seeds come from the hash of the
+    frozen protocol, and shipped without a change."""
+    results = root / "benchmarks/results/validation"
+    file = root / "benchmarks/validation/protocol.json"
+    protocol, plan = hashlib.sha256(file.read_bytes()).hexdigest(), json.loads(file.read_text())
+    final = json.loads((results / "final/results.json").read_text())
+    study = json.loads((results / "development/models.json").read_text())
+    champion = serving(registry)
+    name = champion["name"]
+    assert name == study["choice"]["chosen"] == plan["candidate"] == final["candidate"]
+    assert final["protocol_sha256"] == protocol
+    for fleet, about in final["fleets"].items():
+        digest = hashlib.sha256(f"{protocol}:{fleet}".encode()).digest()
+        assert about["seed"] == str(int.from_bytes(digest[:8]))
+    blob = (root / "machine-learning/artifacts" / champion["file"]).read_bytes()
+    assert identity(blob, champion["meta"]) == plan["models"][name]
+    assert final["models"][name]["gate"]["passed"]
+    assert champion["meta"]["final_evaluation"] == final["models"][name]["gate"]
 
 
 def test_documents_show_the_measured_numbers(root):

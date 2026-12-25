@@ -2,15 +2,19 @@
 
 Every table is written by [`report.py`](../../benchmarks/report.py) from measured files. Nothing is typed by hand. **All robots are simulated.**
 
+Models called *varied robots* belong to PPI-1200: half of their training robots had other work, other temperatures or older parts, and their forecasts are corrected near a failure. All others are the models of release 2.0.0, unchanged, on the same robots as before. The [report of that release](../../benchmarks/archive/v2.0.0/benchmark-report.md) is archived.
+
+**These robots no longer decide anything.** They have been reported before. The new model was chosen on other robots and judged once on robots made after it was frozen. That evaluation, with its uncertainty, is in the [scientific report](../validation/scientific-report.md).
+
 ## Method
 
 | Question | How it is answered |
 |---|---|
-| Which model predicts remaining life best? | 11 methods and 2 averages of them, trained on the same robots and scored on robots none has seen |
-| Is the ranking luck? | Each network trained three times with different seeds |
-| Does it survive other conditions? | Five new fleets, each with its own simulator seed |
+| Which model predicts remaining life best? | 11 methods and 2 averages of release 2.0.0 and the new model, scored on 36 robots none has seen |
+| Is the ranking luck? | Each network of release 2.0.0 trained three times with different seeds |
+| Does it survive other conditions? | Five fleets of 40 robots, each with its own simulator seed |
 | Can an explanation be trusted? | Shares must add up, and restoring the top input must matter most |
-| What does it cost to serve? | One processor thread, one window at a time, each model in its own process |
+| What does it cost to serve? | One processor thread and real windows, each model in its own process. The time counts one window per call, the throughput 64 |
 | Is it worth it? | One simulated year under three maintenance policies, tuned on other robots |
 
 ## 1. Remaining life
@@ -18,7 +22,8 @@ Every table is written by [`report.py`](../../benchmarks/report.py) from measure
 <!-- table:life -->
 | Model | MAE (h) | RMSE (h) | Median error (h) | Bias under 72 h (h) | 80% range holds | PR-AUC | Precision | Recall | F1 | Brier | ECE |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **Networks and boosting averaged** | 71.8 | 97.7 | 51.6 | +21.2 | 81.7% | 0.941 | 0.88 | 0.84 | 0.86 | 0.0101 | 0.0013 |
+| **GRU and boosting, weighted by component, varied robots** | 67.6 | 91.9 | 49.1 | +2.9 | 77.9% | 0.949 | 0.88 | 0.86 | 0.87 | 0.0095 | 0.0011 |
+| Networks and boosting averaged | 71.8 | 97.7 | 51.6 | +21.2 | 81.7% | 0.941 | 0.88 | 0.84 | 0.86 | 0.0101 | 0.0013 |
 | Networks averaged | 73.0 | 99.4 | 52.6 | +20.8 | 81.5% | 0.937 | 0.88 | 0.84 | 0.86 | 0.0105 | 0.0013 |
 | GRU | 76.3 | 104.0 | 55.4 | +18.5 | 82.3% | 0.924 | 0.86 | 0.83 | 0.84 | 0.0115 | 0.0010 |
 | Gradient boosting | 76.5 | 104.4 | 54.8 | +23.9 | 81.8% | 0.933 | 0.87 | 0.83 | 0.85 | 0.0107 | 0.0014 |
@@ -38,7 +43,8 @@ Errors count only parts with less than 30 days left. The two age-based rows use 
 <!-- table:alarms -->
 | Model | Failures | Warned a day ahead | Median warning (h) | False alarms per robot and month |
 |---|---:|---:|---:|---:|
-| **Networks and boosting averaged** | 501 | 99.6% | 151 | 0.03 |
+| **GRU and boosting, weighted by component, varied robots** | 501 | 99.6% | 158 | 0.02 |
+| Networks and boosting averaged | 501 | 99.6% | 151 | 0.03 |
 | Networks averaged | 501 | 99.4% | 149 | 0.04 |
 | GRU | 501 | 99.2% | 159 | 0.09 |
 | Gradient boosting | 501 | 99.8% | 154 | 0.11 |
@@ -53,9 +59,11 @@ Errors count only parts with less than 30 days left. The two age-based rows use 
 | Weibull by age | 501 | 0.0% | 0 | 0.00 |
 <!-- end -->
 
-**Reading it.** Sensors make the big difference: the age-based methods are several times worse. Among the methods that use sensors the gap is small. Averaging different kinds of model helps more than choosing a more complex network. Every model is optimistic in the last three days.
+**Reading it.** Sensors make the big difference: the age-based methods are several times worse. Among the methods that use sensors the gap is small. Averaging different kinds of model helps more than choosing a more complex network. Every model of release 2.0.0 is optimistic in the last three days. The new one is not, because its table corrects that. On these 36 robots it also has the lowest error, 67.6 h, and its range holds 77.9% of the time. The final evaluation found 66.0 h and 80.2% on 1,000 robots.
 
 ## 2. Repeated trainings
+
+Networks of release 2.0.0. Only mean and spread were kept, not the single runs ([F-25](../technical-debt.md)).
 
 <!-- table:seeds -->
 | Model | Trainings | MAE, last 30 days (h) |
@@ -75,11 +83,11 @@ The production model:
 <!-- table:conditions -->
 | Fleet | MAE, last 30 days (h) | Bias under 72 h (h) | PR-AUC | 80% range holds | Warned a day ahead | False alarms per robot and month |
 |---|---:|---:|---:|---:|---:|---:|
-| New robots, same conditions | 68.1 | +21.5 | 0.943 | 82.8% | 99.2% | 0.01 |
-| New robots, months later | 77.2 | +38.0 | 0.917 | 76.9% | 92.6% | 0.04 |
-| 35% more work | 93.9 | +27.6 | 0.921 | 72.1% | 97.5% | 0.03 |
-| Site 8 °C warmer | 78.8 | +21.3 | 0.938 | 78.1% | 99.8% | 0.03 |
-| Five times more sensor trouble | 73.6 | +21.0 | 0.939 | 80.7% | 99.3% | 0.05 |
+| New robots, same conditions | 63.0 | +1.1 | 0.952 | 81.0% | 99.8% | 0.02 |
+| New robots, months later | 69.1 | +10.0 | 0.936 | 76.5% | 96.3% | 0.05 |
+| 35% more work | 68.3 | -1.4 | 0.953 | 77.7% | 99.7% | 0.07 |
+| Site 8 °C warmer | 65.3 | -3.0 | 0.959 | 81.3% | 100.0% | 0.04 |
+| Five times more sensor trouble | 69.3 | +1.4 | 0.948 | 78.7% | 99.7% | 0.06 |
 <!-- end -->
 
 Error in the last 30 days, in hours, for every model that can be deployed:
@@ -87,6 +95,7 @@ Error in the last 30 days, in hours, for every model that can be deployed:
 <!-- table:conditions-models -->
 | Model | New robots, same conditions | New robots, months later | 35% more work | Site 8 °C warmer | Five times more sensor trouble |
 |---|---:|---:|---:|---:|---:|
+| GRU and boosting, weighted by component, varied robots | 63.0 | 69.1 | 68.3 | 65.3 | 69.3 |
 | Networks and boosting averaged | 68.1 | 77.2 | 93.9 | 78.8 | 73.6 |
 | Networks averaged | 70.2 | 79.9 | 95.8 | 81.5 | 75.3 |
 | GRU | 74.9 | 87.2 | 96.9 | 85.1 | 79.6 |
@@ -98,7 +107,9 @@ Error in the last 30 days, in hours, for every model that can be deployed:
 | Weibull survival network | 78.1 | 92.4 | 105.2 | 94.1 | 84.6 |
 <!-- end -->
 
-The target for the 80% range is 80%, within 5 points. The first fleet meets it. The fleets where the range falls short are the ones to worry about in practice, and heavier use is the clearest.
+The target for the 80% range is 80%, within 5 points. With 40 robots per fleet these numbers move by several points from one draw to the next. The [final evaluation](../validation/scientific-report.md#changed-fleets) repeats them on 400 robots per fleet.
+
+The new model has the lowest error on all five fleets. With 35% more work it is 68.3 h instead of the 93.9 h of the release 2.0.0 champion, because such robots were part of its training. In the older fleet it is still 10 h too optimistic near a failure, and it warns of fewer failures there than in the others.
 
 ## 4. Unusual behaviour
 
@@ -132,10 +143,10 @@ The target for the 80% range is 80%, within 5 points. The first fleet meets it. 
 |---|---:|
 | Explained windows | 200 |
 | Largest gap between the shares and the prediction | 0.000 h |
-| Life returned by restoring the top input | 457 h |
-| Life returned by restoring another input | 23 h |
-| Time for one explanation | 42 ms |
-| Rank correlation with integrated gradients | 0.96 |
+| Life returned by restoring the top input | 424 h |
+| Life returned by restoring another input | 16 h |
+| Time for one explanation | 5 ms |
+| Rank correlation with integrated gradients | 0.97 |
 <!-- end -->
 
 What drives a short forecast, on average:
@@ -143,14 +154,14 @@ What drives a short forecast, on average:
 <!-- table:drivers -->
 | Component | Largest average shares |
 |---|---:|
-| Battery pack | Voltage sag under load 34%, Internal resistance 30%, State of health 23% |
-| Left drive motor | Left motor vibration 63%, Left motor temperature 19%, Left motor current 9% |
-| Right drive motor | Right motor vibration 50%, Right motor temperature 32%, Right motor current 14% |
-| Caster wheels | Caster vibration 85%, Peak wheel impact 10%, Readings of other parts 4% |
-| LiDAR spindle | LiDAR spindle jitter 75%, LiDAR valid returns 20%, LiDAR temperature 5% |
-| Cooling fan | Fan drive 63%, Fan speed 35%, How the robot is used 1% |
-| Motor controller | Controller bus errors 84%, Controller faults per hour 9%, Motor controller temperature 7% |
-| Onboard computer | Readings of other parts 66%, Memory in use 15%, Computer load 9% |
+| Battery pack | Internal resistance 35%, State of health 31%, Voltage sag under load 25% |
+| Left drive motor | Left motor vibration 61%, Left motor current 16%, Left motor temperature 16% |
+| Right drive motor | Right motor vibration 56%, Right motor temperature 25%, Right motor current 17% |
+| Caster wheels | Caster vibration 75%, Peak wheel impact 21%, How the robot is used 2% |
+| LiDAR spindle | LiDAR spindle jitter 65%, LiDAR valid returns 29%, LiDAR temperature 5% |
+| Cooling fan | Fan drive 62%, Fan speed 29%, Readings of other parts 9% |
+| Motor controller | Controller bus errors 94%, Controller faults per hour 5%, Motor controller temperature 1% |
+| Onboard computer | Readings of other parts 73%, Memory in use 11%, How the robot is used 8% |
 <!-- end -->
 
 Most reasons match the physics that was simulated, for example vibration for the motors. The onboard computer is the exception: the model leans on readings of other parts, probably because the cooling fan reacts to the same heat. An explanation describes the model and does not prove a cause.
@@ -160,19 +171,22 @@ Most reasons match the physics that was simulated, for example vibration for the
 <!-- table:speed -->
 | Model | Median (ms) | 95th percentile (ms) | Windows per second | Memory (MB) | File (MB) |
 |---|---:|---:|---:|---:|---:|
-| Autoencoder | 0.02 | 0.02 | 538,759 | 11 | 0.2 |
-| GRU | 0.07 | 0.10 | 26,180 | 34 | 0.2 |
-| LSTM with physics loss | 0.07 | 0.10 | 29,041 | 41 | 0.2 |
-| LSTM | 0.07 | 0.09 | 30,779 | 40 | 0.2 |
-| Weibull survival network | 0.07 | 0.13 | 23,800 | 34 | 0.2 |
-| Temporal convolutional network | 0.10 | 0.15 | 13,349 | 28 | 0.3 |
-| Transformer | 0.11 | 0.15 | 35,687 | 37 | 0.6 |
-| Gradient boosting | 0.20 | 0.25 | 18,397 | 73 | 7.1 |
-| Networks averaged | 0.45 | 0.51 | 4,560 | 52 | 1.8 |
-| Networks and boosting averaged | 0.72 | 0.76 | 3,612 | 108 | 8.9 |
+| Autoencoder | 0.02 | 0.02 | 506,696 | 13 | 0.2 |
+| GRU | 0.09 | 0.15 | 24,516 | 20 | 0.2 |
+| Weibull survival network | 0.09 | 0.12 | 24,544 | 21 | 0.2 |
+| LSTM with physics loss | 0.09 | 0.12 | 28,233 | 22 | 0.2 |
+| LSTM | 0.09 | 0.11 | 27,345 | 22 | 0.2 |
+| Transformer | 0.10 | 0.13 | 32,463 | 21 | 0.6 |
+| Temporal convolutional network | 0.10 | 0.12 | 15,445 | 18 | 0.3 |
+| Gradient boosting | 0.27 | 0.30 | 8,667 | 73 | 7.1 |
+| GRU and boosting, weighted by component, varied robots | 0.44 | 0.56 | 6,046 | 81 | 7.5 |
+| Networks averaged | 0.53 | 0.58 | 4,260 | 28 | 1.8 |
+| Networks and boosting averaged | 0.92 | 1.02 | 2,756 | 87 | 8.9 |
 <!-- end -->
 
-The hybrid runs all its members, so it costs about as much as their sum. It is still under a millisecond per robot. On very small hardware, a single GRU is ten times faster for a few hours more error.
+An average runs all its members, so it costs about as much as their sum. The time of one window and the throughput answer different questions: a call has a fixed cost that 64 windows share. The [verification report](../validation/verification-report.md#7-speed-why-latency-and-throughput-did-not-fit-together) explains how both were measured in release 2.0.0.
+
+The new model needs about half the time of the average of seven and answers twice as many windows per second. Every value is the fastest of five rounds. The test machine shares its processor with others, which has made the same measurement up to twice as slow. Compare models within one table, not between tables.
 
 ## 7. Maintenance policies
 
@@ -181,25 +195,27 @@ The hybrid runs all its members, so it costs about as much as their sum. It is s
 <!-- table:policies -->
 | Policy | Rule | Failures | Parts | Planned stops | Availability | Cost |
 |---|---:|---:|---:|---:|---:|---:|
-| Repair after a failure | Wait for the failure | 28.9 | 28.9 | 0.0 | 92.09% | €36,382 ± 1,687 |
-| Replace by age | At 70% of the typical life | 11.8 | 41.7 | 28.9 | 94.11% | €33,147 ± 1,029 |
-| Replace when predicted | Under 168 h of predicted life, or 30% risk | 0.1 | 32.0 | 31.3 | 97.12% | €19,683 ± 1,273 |
+| Repair after a failure | Wait for the failure | 29.1 | 29.1 | 0.0 | 92.03% | €36,645 ± 1,579 |
+| Replace by age | At 70% of the typical life | 12.0 | 41.6 | 28.7 | 94.09% | €33,176 ± 1,435 |
+| Replace when predicted | Under 168 h of predicted life, or 90% risk | 0.0 | 31.4 | 30.9 | 97.17% | €19,322 ± 1,159 |
 <!-- end -->
 
 Costs use assumed prices: €40 per hour stopped, 8 hours for a planned stop, 24 hours for a failure and €300 per part. Change them on the maintenance page and the ranking may change. The ± is the spread between three simulated fleets.
+
+The first two rules use no model. They still differ slightly from the report of release 2.0.0, because all robots of a run draw from one stream of random numbers.
 
 ## What these numbers do not show
 
 - **Nothing about real robots.** Training and test data come from the same equations.
 - The simulator has one fault at a time, and constants that were chosen by hand.
-- The policy comparison assumes a technician and a part are always there. The best predictive rule was also the most careful one tried, so an even earlier one might do better. Simulated parts wear out quickly, which makes waiting for failures look worse than it would with longer-lived parts.
+- The policy comparison assumes a technician and a part are always there. Twelve predictive rules were tried on 20 robots each, so luck plays a part in which one is best. It has the longest limit that was tried, 168 h, and an even longer one might do better. Simulated parts wear out quickly, which makes waiting for failures look worse than it would with longer-lived parts.
 
 ## Repeat it
 
 ```sh
-make train        # every model, about 45 minutes on 4 cores
+make train        # the new model, into machine-learning/build
 make benchmarks   # sections 3, 5, 6 and 7
 make docs         # writes the tables
 ```
 
-Raw results are in [`benchmarks/results`](../../benchmarks/results) and [`registry.json`](../../machine-learning/artifacts/registry.json).
+The models of release 2.0.0 are trained with the code of that release ([how](../validation/verification-report.md#10-repeat-it)). Raw results are in [`benchmarks/results`](../../benchmarks/results) and [`registry.json`](../../machine-learning/artifacts/registry.json).

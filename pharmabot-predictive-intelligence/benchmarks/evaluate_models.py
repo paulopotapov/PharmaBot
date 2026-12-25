@@ -13,8 +13,6 @@ from __future__ import annotations
 
 import json
 import platform
-import resource
-import subprocess
 import sys
 import time
 from dataclasses import replace
@@ -24,10 +22,11 @@ import numpy as np
 import onnxruntime as ort
 from pharmabot_api.explain import players, shapley
 from pharmabot_api.maintenance import Rules
-from pharmabot_features.outputs import interpret
+from pharmabot_features.outputs import interpret, remaining_life
 from pharmabot_features.pipeline import WARMUP, Normaliser, clean
 from pharmabot_ml import dataset as ds
 from pharmabot_ml.train import score_anomaly_history, score_history
+from pharmabot_mlops.evaluation import resources
 from pharmabot_sim.physics import MEAN_LIFE, FleetConfig, FleetSimulator
 from pharmabot_sim.spec import (
     COMPONENT_KEYS,
@@ -88,45 +87,18 @@ def conditions() -> None:
 
 
 # --- cost of serving --------------------------------------------------------------------------
-def one_speed(name: str, features: int) -> dict:
-    before = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-    s = session(name, threads=1)
-    rng = np.random.default_rng(0)
-    one = rng.normal(size=(1, WINDOW, features)).astype(np.float32)
-    many = rng.normal(size=(256, WINDOW, features)).astype(np.float32)
-    s.run(None, {"window": many})
-    single = []
-    for _ in range(200):
-        t = time.perf_counter()
-        s.run(None, {"window": one})
-        single.append(time.perf_counter() - t)
-    t = time.perf_counter()
-    for _ in range(10):
-        s.run(None, {"window": many})
-    batch = (time.perf_counter() - t) / 10
-    return {
-        "latency_ms_p50": 1000 * float(np.median(single)),
-        "latency_ms_p95": 1000 * float(np.quantile(single, 0.95)),
-        "windows_per_second": 256 / batch,
-        "memory_mb": (resource.getrusage(resource.RUSAGE_SELF).ru_maxrss - before) / 1024,
-        "file_mb": (ARTIFACTS / f"{name}.onnx").stat().st_size / 1e6,
-    }
-
-
 def speed() -> None:
-    """Each model in a fresh process, one thread, so that memory is not shared."""
+    """Every model in a process of its own, on one thread and real windows, measured like in the
+    promotion gate: the time of one window, and the throughput with 64 windows a call."""
+    windows, _ = worn_windows(champion("prognosis")["meta"], 64 // N_COMPONENTS)
     out = {}
     for m in REGISTRY:
         if m["stage"] == "baseline":
             continue
-        line = subprocess.run(  # noqa: S603
-            [sys.executable, __file__, "speed-of", m["name"], m["task"]],
-            capture_output=True,
-            text=True,
-            check=True,
-        ).stdout
-        out[m["name"]] = json.loads(line)
-    save("speed", {"cpu": platform.processor() or platform.machine(), "threads": 1, "models": out})
+        x = windows[..., :N_CHANNELS] if m["task"] == "anomaly" else windows
+        out[m["name"]] = resources((ARTIFACTS / m["file"]).read_bytes(), x)
+    cpu = platform.processor() or platform.machine()
+    save("speed", {"cpu": cpu, "threads": 1, "batch": len(windows), "models": out})
 
 
 # --- explanations -----------------------------------------------------------------------------
@@ -147,6 +119,7 @@ def worn_windows(meta: dict, per_component: int) -> tuple[np.ndarray, np.ndarray
 
 def explanations() -> None:
     import torch
+    from pharmabot_ml.export import to_onnx
     from pharmabot_ml.models import PROGNOSIS_MODELS
     from scipy.stats import spearmanr
 
@@ -155,9 +128,12 @@ def explanations() -> None:
     x, comp = worn_windows(best["meta"], 25)
     served = session(best["name"])
 
+    def shown(batch: np.ndarray) -> np.ndarray:
+        raw = served.run(None, {"window": batch.astype(np.float32)})[0]
+        return remaining_life(raw, best["meta"])
+
     def life(batch: np.ndarray, c: int) -> np.ndarray:
-        share = served.run(None, {"window": batch.astype(np.float32)})[0][:, c]
-        return np.clip(share, 0, 1) * RUL_CAP_H
+        return shown(batch)[:, c]
 
     rng = np.random.default_rng(1)
     share: dict[str, dict[str, list]] = {c: {} for c in COMPONENT_KEYS}
@@ -165,7 +141,7 @@ def explanations() -> None:
     for window, c in zip(x, comp, strict=True):
         name = COMPONENT_KEYS[c]
         t = time.perf_counter()
-        e = shapley(lambda b: served.run(None, {"window": b})[0], window, healthy, name)
+        e = shapley(shown, window, healthy, name)
         seconds.append(time.perf_counter() - t)
         additive.append(abs(sum(e.hours.values()) - (e.rul_h - e.healthy_h)))
         taken = {k: max(-v, 0) for k, v in e.hours.items()}
@@ -200,18 +176,22 @@ def explanations() -> None:
             mixed[:, :, columns] = wc[rng.permutation(len(wc))][:, :, columns]
             importance[name][k] = float(np.abs(life(mixed, c) - true).mean() - base)
 
-    # integrated gradients need gradients, so both methods are compared on the LSTM member
+    # integrated gradients need gradients, so both methods are compared on the LSTM trained last
     weights = ROOT / "machine-learning/build/lstm.pt"
     agreement = None
     if weights.exists():
         net = PROGNOSIS_MODELS["lstm"]()
         net.load_state_dict(torch.load(weights, weights_only=True))
         net.eval()
-        lstm = session("lstm")
+        lstm = ort.InferenceSession(to_onnx(net), providers=["CPUExecutionProvider"])
+
+        def direct(batch: np.ndarray) -> np.ndarray:
+            return remaining_life(lstm.run(None, {"window": batch})[0], {})
+
         rank = []
         for window, c in zip(x[::4], comp[::4], strict=True):
             name = COMPONENT_KEYS[c]
-            e = shapley(lambda b: lstm.run(None, {"window": b})[0], window, healthy, name)
+            e = shapley(direct, window, healthy, name)
             steps = torch.linspace(0.5 / 64, 1 - 0.5 / 64, 64)[:, None, None]
             base = torch.from_numpy(np.broadcast_to(healthy, window.shape).copy())
             path = (base + steps * (torch.from_numpy(window) - base)).requires_grad_()
@@ -353,15 +333,5 @@ def bundle() -> None:
 
 if __name__ == "__main__":
     ort.disable_telemetry_events()
-    command = sys.argv[1]
-    if command == "speed-of":
-        width = N_CHANNELS if sys.argv[3] == "anomaly" else ds.N_FEATURES
-        print(json.dumps(one_speed(sys.argv[2], width)))
-    else:
-        {
-            "conditions": conditions,
-            "speed": speed,
-            "explanations": explanations,
-            "policies": policies,
-            "bundle": bundle,
-        }[command]()
+    steps = (conditions, speed, explanations, policies, bundle)
+    {f.__name__: f for f in steps}[sys.argv[1]]()

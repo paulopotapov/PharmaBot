@@ -24,6 +24,19 @@ SHIFTS = ("later", "heavy_use", "hot_site", "bad_sensors")  # judged by the gate
 RANGES = {"0-72h": "0 to 72 h", "72-168h": "72 to 168 h", "168-336h": "168 to 336 h",
           "336-720h": "336 to 720 h"}  # fmt: skip
 PERCENTILES = ("p05", "p25", "p50", "p75", "p90", "p95", "p99")
+# Metrics with a better direction: name, sign of a change for the worse, format. The raw false
+# alarms of one component count an eighth of the robot's time, see assessment.Scored.
+DIRECTION = {
+    "mae_last30d_h": ("Error, last 30 days", 1, lambda v: f"{v:.1f} h"),
+    "overestimate_rate": ("More than 48 h too optimistic", 1, percent),
+    "long_forecast_rate": ("Final 72 h, told more than 168 h", 1, percent),
+    "width_last30d_h": ("Width of the range", 1, lambda v: f"{v:.0f} h"),
+    "interval_score_last30d_h": ("Interval score, last 30 days", 1, lambda v: f"{v:.0f} h"),
+    "interval_score_all_h": ("Interval score, all parts", 1, lambda v: f"{v:.0f} h"),
+    "risk_pr_auc": ("PR-AUC", -1, lambda v: f"{v:.3f}"),
+    "warned_a_day_ahead": ("Warned a day ahead", -1, percent),
+    "false_alarms_per_robot_month": ("False alarms per robot and month", 1, lambda v: f"{v:.3f}"),
+}
 OLD = {
     "version_2": "Version 2 as shipped",
     "version 2 as shipped": "Version 2 as shipped",
@@ -428,6 +441,27 @@ class Final:
         return table(["Fleet and model", "MAE (h)", "Bias under 72 h (h)", "Range holds",
                       "Width (h)", "Interval score (h)", "PR-AUC", "Warned a day ahead",
                       "False alarms per robot and month"], rows)  # fmt: skip
+
+    def final_regressions(self) -> str:
+        """All that the new model does worse than version 2, wherever the 95% interval is clear."""
+        r, rows = self.result, []
+        was, now = (r["models"][r[k]]["fleets"] for k in ("reference", "candidate"))
+        for fleet, label in FLEETS.items():
+            for metric, (what, worse, show) in DIRECTION.items():
+                for c in (None, *PART):
+                    gap = now[fleet]["against_champion"].get(f"{metric}/{c}" if c else metric)
+                    if not gap or not gap["meaningful"] or gap["difference"] * worse < 0:
+                        continue
+                    unit = len(PART) if c and metric == "false_alarms_per_robot_month" else 1
+                    before, after = (
+                        show((f["per_component"][metric][c] if c else f[metric]) / unit)
+                        for f in (was[fleet], now[fleet])
+                    )
+                    low, high = (show(v / unit) for v in gap["interval"])
+                    rows.append([label, what, PART[c] if c else "All", before, after,
+                                 f"{low} to {high}"])  # fmt: skip
+        return table(["Fleet", "What", "Component", "Version 2", "New model",
+                      "Worse by (95%)"], rows)  # fmt: skip
 
     def final_models(self) -> str:
         rows = []

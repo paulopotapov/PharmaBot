@@ -2,9 +2,27 @@
 
 PPI-1200, tasks B to E. **All robots, readings and failures are simulated.** Nothing here was measured on a physical robot.
 
-TODO-SUMMARY
+**Both findings are resolved on simulated robots.** The new model was frozen first and then judged once, on robots that did not exist before. It passes all 44 checks.
+
+- **F-02, too optimistic near a failure.** The mean error in the final 72 hours falls from +18.9 h to -0.9 h, against a limit of 5 h. For the battery it falls from +46.6 h to -0.5 h. Forecasts that are more than 48 hours too optimistic fall from 14.7% to 5.9%.
+- **F-01, ranges.** The 80% range holds 78.9% to 82.5% of the time for every component, and it is 11% narrower than before.
+- **Failures are found at least as well.** PR-AUC is 0.952 instead of 0.942, and 99.6% of the failures are announced a day ahead instead of 99.3%.
+- **The model is simpler.** A GRU and gradient boosting replace an average of seven models.
+
+**What is still weak.** Parts with more than 6,000 hours of work are forecast 29 h too optimistically. In changed fleets single components are up to 18 h off. Outside the conditions of the training the ranges hold only 72% of the time. And no number here says anything about real robots.
 
 <!-- table:final-targets -->
+| What | Limit | Version 2 | New model | Gate passed |
+|---|---:|---:|---:|---:|
+| 80% range holds, weakest and strongest component | 75% to 85% | 76.9% to 86.3% | 78.9% to 82.5% | yes |
+| Bias in the final 72 h | 5 h either way | +18.9 | -0.9 | yes |
+| The same, worst component | 10 h either way | +46.6 | -4.7 | yes |
+| Failure within 7 days, PR-AUC | at most 0.01 less | 0.942 | 0.952 | yes |
+| Failures announced a day ahead | at most 1% less | 99.3% | 99.6% | yes |
+| False alarms per robot and month | 0.1 | 0.03 | 0.02 | yes |
+| Width of the range | 260 h | 222 | 197 | yes |
+| Four changed fleets: range holds, worst and best | 70% to 90% | 74.2% to 81.1% | 77.1% to 79.6% | yes |
+| Four changed fleets: largest bias | 15 h either way | +31.9 | +4.3 | yes |
 <!-- end -->
 
 The worst case counts, not the average. "Version 2" is the champion of release 2.0.0 exactly as shipped, scored on the same robots.
@@ -269,7 +287,7 @@ Every candidate has the same correction and the same kind of range, so only the 
 | GRU and boosting, weighted by component, varied robots | 2 | 66.5 | -4.1 to -2.8 | 0.952 | -0.7 | 80% (79% to 81%) | 70.5 | -0.1 | 76% (71% to 81%) |
 <!-- end -->
 
-- **The training robots matter more than the kind of model.** Every model that learned from the usual robots fails a gate on changed fleets, and every model that learned from varied robots passes. With 35% more work the errors are 69 to 76 h instead of 89 to 95 h.
+- **The training robots matter more than the kind of model.** On the development fleets every model that learned from the usual robots fails a gate, and every model that learned from varied robots passes. With 35% more work the errors are 69 to 76 h instead of 89 to 95 h.
 - **Averages of different models win.** On varied robots all seven together have an error of 66.3 h, gradient boosting alone 70.2 h and the GRU alone 71.7 h.
 - **Two models are nearly enough.** A GRU and gradient boosting, weighted by component, reach 66.5 h. All seven with weights reach 65.2 h, 1.3 h less (95% interval 1.1 to 1.5 h).
 - **One model per component is not better than one average for all.** It has an error of 68.0 h, because it loses what the averaging gains.
@@ -280,44 +298,179 @@ Time, memory and file size of every candidate are in the [decision record](model
 ## 5. Final evaluation
 
 <!-- table:final-fleets -->
+| Fleet | Robots | Seed | SHA-256 of the data |
+|---|---:|---:|---:|
+| New robots, same conditions | 1000 | `15570396547100732661` | `2ec30da2e056576794c582d2fe19c0eabf02fc1269aa8b772b86752630ec6561` |
+| New robots, months later | 400 | `7111344804751053722` | `1a872e5777b315049a83397715ad27e190deb459384af0211629ab0820dbbd5b` |
+| 35% more work | 400 | `11887062812046429152` | `a661c251884debc2cfc90263d9c1fca7947bd191c9f9680fe7f8f3b84a42c53b` |
+| Site 8 °C warmer | 400 | `6327239612182815613` | `160b375495ff34c35720aaf291ea4821843c5d992c863d5c8dc0eceee24ad1fe` |
+| Five times more sensor trouble | 400 | `5981357750536191616` | `3cfc6236ee919ff3331226a101d6deabcafbb492c31ad3d7f84ae386afcf0560` |
+| 70% more work, site 13 °C warmer | 400 | `10733390603230255698` | `37cae603598979a8f34d821885f396e0001eee1e0cacbfdc4839d770bfaa2cda` |
 <!-- end -->
 
 ### Bias and dangerous overestimates, by component
 
 <!-- table:final-bias -->
+| Component | Version 2: bias (h) | 95% interval | New model: bias (h) | 95% interval | Over 48 h too optimistic: version 2 | New model |
+|---|---:|---:|---:|---:|---:|---:|
+| Battery pack | +46.6 | +44.0 to +49.5 | -0.5 | -3.1 to +2.1 | 42.4% | 11.1% |
+| Left drive motor | +14.4 | +13.2 to +15.6 | +0.9 | -0.1 to +2.0 | 9.5% | 5.6% |
+| Right drive motor | +13.7 | +12.5 to +14.9 | -0.7 | -1.7 to +0.2 | 8.9% | 4.5% |
+| Caster wheels | +16.2 | +14.5 to +18.0 | -2.0 | -3.4 to -0.3 | 13.3% | 6.7% |
+| LiDAR spindle | +24.1 | +21.7 to +26.6 | -4.7 | -6.7 to -2.4 | 20.3% | 4.1% |
+| Cooling fan | +10.4 | +9.1 to +11.8 | -0.9 | -2.2 to +0.4 | 7.2% | 5.2% |
+| Motor controller | +24.6 | +22.5 to +26.6 | +0.8 | -1.1 to +2.7 | 17.8% | 3.2% |
+| Onboard computer | +35.9 | +33.2 to +38.6 | -2.5 | -4.7 to -0.1 | 31.4% | 7.4% |
+| **All** | +18.9 | +18.2 to +19.5 | -0.9 | -1.5 to -0.3 | 14.7% | 5.9% |
 <!-- end -->
 
 <!-- table:final-percentiles -->
+| Error in the final 72 h (h) | Windows | 5% | 25% | 50% | 75% | 90% | 95% | 99% |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Version 2, all components | 40,686 | -23 | -2 | +12 | +32 | +59 | +80 | +140 |
+| Version 2, battery pack | 3,591 | -13 | +16 | +41 | +68 | +99 | +125 | +211 |
+| Version 2, left drive motor | 7,150 | -21 | -2 | +9 | +25 | +47 | +65 | +121 |
+| Version 2, right drive motor | 7,106 | -21 | -3 | +9 | +24 | +45 | +62 | +110 |
+| Version 2, caster wheels | 8,912 | -29 | -7 | +9 | +30 | +56 | +79 | +161 |
+| Version 2, lidar spindle | 2,254 | -22 | +1 | +19 | +42 | +66 | +79 | +113 |
+| Version 2, cooling fan | 7,439 | -25 | -6 | +6 | +22 | +41 | +55 | +103 |
+| Version 2, motor controller | 2,563 | -16 | +3 | +19 | +40 | +61 | +74 | +132 |
+| Version 2, onboard computer | 1,671 | -14 | +12 | +30 | +56 | +81 | +100 | +143 |
+| New model, all components | 40,686 | -41 | -19 | -5 | +10 | +33 | +53 | +105 |
+| New model, battery pack | 3,591 | -52 | -28 | -10 | +12 | +52 | +89 | +160 |
+| New model, left drive motor | 7,150 | -33 | -15 | -3 | +10 | +33 | +51 | +89 |
+| New model, right drive motor | 7,106 | -34 | -16 | -4 | +9 | +29 | +46 | +87 |
+| New model, caster wheels | 8,912 | -44 | -23 | -6 | +10 | +35 | +58 | +118 |
+| New model, lidar spindle | 2,254 | -44 | -22 | -7 | +6 | +26 | +44 | +74 |
+| New model, cooling fan | 7,439 | -38 | -19 | -5 | +11 | +32 | +49 | +92 |
+| New model, motor controller | 2,563 | -35 | -15 | -3 | +10 | +27 | +39 | +82 |
+| New model, onboard computer | 1,671 | -48 | -24 | -6 | +11 | +39 | +61 | +100 |
 <!-- end -->
 
-TODO-FINAL-BIAS
+- **The target is met.** The bias is -0.9 h (95% interval -1.5 h to -0.3 h), and the LiDAR, the worst component, is at -4.7 h.
+- **The average had hidden the battery.** Version 2 was 46.6 h too optimistic for it, and 42% of its forecasts were more than 48 hours too high. That is now 11%, still the highest share of all components.
+- **Careful has a price.** Parts that are told "less than 72 hours" last 21 h longer than told, on average. In version 2 it was 4 h.
+- **Single forecasts still miss.** One in twenty is more than 53 h too optimistic, one in a hundred more than 105 h. In version 2 these limits were 80 h and 140 h.
 
 ### Ranges, by component
 
 <!-- table:final-coverage -->
+| Component | Failures | Version 2 holds | 95% interval | New model holds | 95% interval | Width (h): version 2 | New model |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Battery pack | 1,405 | 76.9% | 75.5% to 78.2% | 81.1% | 79.7% to 82.4% | 204 | 208 |
+| Left drive motor | 2,751 | 82.4% | 81.5% to 83.4% | 79.4% | 78.5% to 80.4% | 235 | 204 |
+| Right drive motor | 2,762 | 82.3% | 81.3% to 83.2% | 80.8% | 79.9% to 81.7% | 227 | 205 |
+| Caster wheels | 3,509 | 81.7% | 80.6% to 82.8% | 81.0% | 79.9% to 82.1% | 243 | 219 |
+| LiDAR spindle | 894 | 86.3% | 85.0% to 87.5% | 82.5% | 80.8% to 84.0% | 196 | 153 |
+| Cooling fan | 2,853 | 82.2% | 81.0% to 83.3% | 78.9% | 77.7% to 80.2% | 217 | 193 |
+| Motor controller | 1,022 | 83.4% | 81.9% to 84.7% | 79.3% | 77.6% to 81.1% | 153 | 128 |
+| Onboard computer | 742 | 84.5% | 83.1% to 85.9% | 79.0% | 77.1% to 80.8% | 232 | 194 |
+| **All** | 15,938 | 82.1% | 81.6% to 82.5% | 80.2% | 79.8% to 80.7% | 222 | 197 |
 <!-- end -->
 
 ### Ranges, by true life left
 
 <!-- table:final-ranges -->
+| True life left | Version 2: holds | Version 2: 95% interval | Version 2: width (h) | Version 2: bias (h) | New model: holds | New model: 95% interval | New model: width (h) | New model: bias (h) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0 to 72 h | 76.1% | 75.4% to 76.8% | 74 | +18.9 | 79.3% | 78.6% to 79.9% | 72 | -0.9 |
+| 72 to 168 h | 78.1% | 77.5% to 78.8% | 124 | +16.8 | 79.2% | 78.6% to 79.8% | 119 | +1.8 |
+| 168 to 336 h | 77.1% | 76.4% to 77.8% | 203 | +32.5 | 78.1% | 77.5% to 78.8% | 194 | +20.3 |
+| 336 to 720 h | 86.2% | 85.8% to 86.6% | 279 | +11.6 | 81.5% | 81.1% to 82.0% | 240 | -3.9 |
 <!-- end -->
 
-TODO-FINAL-RANGES
+- **Every component is inside 75% to 85%**, and so is every band of true life.
+- **The ranges are narrower, not wider**: 197 h instead of 222 h on average. The interval score over all parts falls from 228 h to 174 h.
+- **The battery of version 2 was better than published.** With 1,405 failures its range holds 76.9%, not 70.2%. What fails here is the LiDAR, whose range was too wide (86.3%). In the older fleet the battery does fall to 69.7%.
+- **Between 168 and 336 hours before a failure** the forecast is still 20 h too optimistic (version 2: 33 h). The correction removes the bias of the final 72 hours only.
 
 ### Changed fleets
 
 <!-- table:final-shift -->
+| Fleet and model | MAE (h) | Bias under 72 h (h) | Range holds | Width (h) | Interval score (h) | PR-AUC | Warned a day ahead | False alarms per robot and month |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| New robots: version 2 | 70.6 | +18.9 | 82% (77% to 86%) | 222 | 228 | 0.942 | 99.3% | 0.03 |
+| New robots: new model | 66.0 | -0.9 | 80% (79% to 82%) | 197 | 174 | 0.952 | 99.6% | 0.02 |
+| Months later: version 2 | 75.3 | +31.9 | 79% (70% to 83%) | 222 | 237 | 0.929 | 95.5% | 0.04 |
+| Months later: new model | 66.5 | +4.3 | 78% (73% to 81%) | 196 | 179 | 0.945 | 98.7% | 0.03 |
+| 35% more work: version 2 | 89.0 | +28.7 | 74% (65% to 88%) | 225 | 262 | 0.922 | 97.4% | 0.02 |
+| 35% more work: new model | 69.4 | +0.1 | 77% (73% to 83%) | 197 | 201 | 0.951 | 99.7% | 0.04 |
+| 8 °C warmer: version 2 | 79.3 | +22.6 | 77% (73% to 85%) | 221 | 269 | 0.934 | 99.1% | 0.04 |
+| 8 °C warmer: new model | 66.6 | -2.9 | 80% (78% to 82%) | 194 | 199 | 0.954 | 99.6% | 0.04 |
+| Sensor trouble: version 2 | 72.4 | +20.3 | 81% (76% to 87%) | 222 | 232 | 0.938 | 99.2% | 0.04 |
+| Sensor trouble: new model | 67.2 | +0.5 | 80% (76% to 81%) | 198 | 177 | 0.950 | 99.5% | 0.03 |
+| 70% more work, 13 °C warmer: version 2 | 132.0 | +97.6 | 50% (24% to 77%) | 228 | 506 | 0.887 | 72.4% | 0.02 |
+| 70% more work, 13 °C warmer: new model | 66.2 | +8.9 | 72% (65% to 80%) | 176 | 246 | 0.958 | 96.8% | 0.07 |
 <!-- end -->
 
-TODO-FINAL-SHIFT
+- **All four judged fleets pass.** The bias stays between -2.9 h and +4.3 h (version 2: +20.3 h to +31.9 h), and the ranges hold 77% to 80%.
+- **Single components are worse.** In the older fleet the computer is 17.6 h too optimistic and the battery 13.4 h. On the warm site the battery is 12.0 h too careful. The gate limits the bias of the whole changed fleet, not of its components.
+- **Outside the training range the limits do not hold.** With 70% more work at 35 °C the range holds 72.1%, the bias is +8.9 h, and 96.8% of the failures are announced a day ahead. Version 2 breaks down there: 49.6%, +97.6 h and 72.4%.
+
+### What got worse
+
+All headline numbers were compared on all six fleets, over all parts and for each component. The table lists every case in which the new model is worse than version 2 and the 95% interval excludes zero:
+
+<!-- table:final-regressions -->
+| Fleet | What | Component | Version 2 | New model | Worse by (95%) |
+|---|---:|---:|---:|---:|---:|
+| New robots | Error, last 30 days | Onboard computer | 61.4 h | 66.4 h | 3.1 h to 7.0 h |
+| New robots | Width of the range | Battery pack | 204 h | 208 h | 4 h to 5 h |
+| Months later | False alarms per robot and month | Onboard computer | 0.003 | 0.008 | 0.001 to 0.009 |
+| 35% more work | Width of the range | Battery pack | 203 h | 206 h | 2 h to 4 h |
+| 35% more work | False alarms per robot and month | All | 0.024 | 0.041 | 0.009 to 0.027 |
+| 35% more work | False alarms per robot and month | Left drive motor | 0.002 | 0.016 | 0.009 to 0.019 |
+| 35% more work | False alarms per robot and month | Right drive motor | 0.001 | 0.005 | 0.002 to 0.007 |
+| 35% more work | False alarms per robot and month | Onboard computer | 0.002 | 0.008 | 0.002 to 0.008 |
+| 8 °C warmer | Width of the range | Battery pack | 205 h | 206 h | 0 h to 2 h |
+| 8 °C warmer | False alarms per robot and month | Right drive motor | 0.002 | 0.009 | 0.003 to 0.011 |
+| 8 °C warmer | False alarms per robot and month | Motor controller | 0.000 | 0.003 | 0.001 to 0.005 |
+| Sensor trouble | Error, last 30 days | Onboard computer | 66.8 h | 70.2 h | 0.4 h to 6.5 h |
+| Sensor trouble | Width of the range | Battery pack | 203 h | 208 h | 3 h to 6 h |
+| 70% more work, 13 °C warmer | Final 72 h, told more than 168 h | LiDAR spindle | 0.1% | 0.4% | 0.1% to 0.6% |
+| 70% more work, 13 °C warmer | False alarms per robot and month | All | 0.022 | 0.067 | 0.034 to 0.057 |
+| 70% more work, 13 °C warmer | False alarms per robot and month | Left drive motor | 0.002 | 0.022 | 0.013 to 0.027 |
+| 70% more work, 13 °C warmer | False alarms per robot and month | Right drive motor | 0.001 | 0.021 | 0.013 to 0.028 |
+| 70% more work, 13 °C warmer | False alarms per robot and month | Motor controller | 0.000 | 0.005 | 0.002 to 0.008 |
+| 70% more work, 13 °C warmer | False alarms per robot and month | Onboard computer | 0.002 | 0.005 | 0.001 to 0.005 |
+<!-- end -->
+
+- **The computer is the only component that is forecast less accurately**: its error is 66.4 h instead of 61.4 h. The careful table costs about 2 h of that, because version 2 with the same table has 63.2 h. The rest is the smaller model. Boosting is poor for this part, so the GRU does nearly all the work, and averages of six or seven models reach 60 to 61 h.
+- **Hard-working robots cause more false alarms.** With 35% more work there are 0.041 per robot and month instead of 0.024, mostly from the drive motors. The limit is 0.1.
+- **The battery range is up to 4 h wider.** It had been too narrow.
+- **Some ranges moved away from 80%** in the changed fleets. In the older one the motor controller falls from 75.9% to 73.0% and the fan from 78.9% to 76.2%. With sensor trouble the computer falls from 82.1% to 76.3%. In a changed fleet the gate asks for at least 60% of a single component.
 
 ### All candidates
 
 <!-- table:final-models -->
+| Model | MAE (h) | Against the new model (h, 95%) | PR-AUC | Bias under 72 h (h) | Range holds | One window (ms) | Windows per second | Memory (MB) | File (MB) | Passes every gate |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Version 2 as shipped | 70.6 | +4.1 to +5.1 | 0.942 | +18.9 | 82% (77% to 86%) | 0.86 | 2,953 | 86 | 8.9 | no |
+| **GRU and boosting, weighted by component, varied robots** | 66.0 |  | 0.952 | -0.9 | 80% (79% to 82%) | 0.34 | 6,900 | 81 | 7.5 | yes |
+| Version 2, recalibrated | 69.8 | +3.4 to +4.3 | 0.942 | -0.7 | 80% (79% to 82%) | 0.84 | 2,917 | 87 | 8.9 | yes |
+| GRU and boosting averaged, varied robots | 66.6 | +0.5 to +0.7 | 0.951 | -0.9 | 80% (79% to 83%) | 0.34 | 7,059 | 80 | 7.5 | yes |
+| GRU, varied robots | 71.0 | +4.7 to +5.3 | 0.940 | -0.8 | 80% (79% to 82%) | 0.08 | 24,724 | 20 | 0.2 | yes |
+| Gradient boosting, varied robots | 69.7 | +3.5 to +4.0 | 0.946 | -0.2 | 80% (79% to 82%) | 0.20 | 10,508 | 74 | 7.3 | yes |
+| Networks averaged, varied robots | 66.9 | +0.6 to +1.2 | 0.949 | -0.6 | 80% (79% to 84%) | 0.52 | 4,455 | 28 | 1.8 | yes |
+| Networks and boosting averaged, varied robots | 65.8 | -0.5 to +0.0 | 0.952 | -0.7 | 80% (79% to 84%) | 0.86 | 2,900 | 88 | 9.1 | yes |
 <!-- end -->
 
 <!-- table:final-gates -->
+| Model | Component coverage | Near-failure bias | Failure detection | Interval width | Distribution shift | Resources |
+|---|---:|---:|---:|---:|---:|---:|
+| Version 2 as shipped | 1 of 8 fail | 9 of 9 fail | pass | pass | 4 of 16 fail | pass |
+| GRU and boosting, weighted by component, varied robots | pass | pass | pass | pass | pass | pass |
+| Version 2, recalibrated | pass | pass | pass | pass | pass | pass |
+| GRU and boosting averaged, varied robots | pass | pass | pass | pass | pass | pass |
+| GRU, varied robots | pass | pass | pass | pass | pass | pass |
+| Gradient boosting, varied robots | pass | pass | pass | pass | pass | pass |
+| Networks averaged, varied robots | pass | pass | pass | pass | pass | pass |
+| Networks and boosting averaged, varied robots | pass | pass | pass | pass | pass | pass |
 <!-- end -->
+
+- **The choice holds.** All seven models together are 0.2 h more accurate, which is within the noise (95% interval 0.0 h to 0.5 h). Everything simpler is worse: the plain average of the same two models by 0.6 h, gradient boosting by 3.8 h and the GRU by 5.0 h.
+- **Recalibrating version 2 alone would also have passed, by a hair.** With 35% more work its ranges hold 71.0% (limit 70%), and 60.1% for the left motor (limit 60%). On the development robots it failed exactly there. The new model is 3.8 h more accurate than it (3.4 h to 4.3 h).
+- **Gradient boosting alone passes at the limit.** It is 10.0 h too optimistic for the computer, and 10 h are allowed.
 
 ## 6. How many robots a gate needs
 
@@ -336,7 +489,7 @@ A gate can be wrong twice: it can stop a good model because a small fleet was un
 
 - **40 robots, the old size, cannot decide anything.** Too few parts of every component fail, and the gate answers "not enough evidence".
 - **400 robots, and 150 in each changed fleet, are enough for a clearly good model.** The new model always passed, version 2 never. The platform uses this size.
-- **Recalibrating version 2 does not save it.** It fails on changed fleets in 97% of the draws or more.
+- **The study cannot predict one model's verdict.** Recalibrated version 2 passed at most 2.5% of the draws and still passed the final evaluation. All draws repeat the same 150 development robots with 35% more work, on which it fails. The table shows how much the number of robots matters, not how likely a certain model is to pass.
 - **Close to a limit luck still decides.** For the computer, gradient boosting alone is about 7.5 h too optimistic, and the limit is 10 h. With 400 robots it is stopped in more than one draw out of five.
 
 ## 7. What this does not show
@@ -345,24 +498,26 @@ A gate can be wrong twice: it can stop a good model because a small fleet was un
 - **The calibration is generous.** It uses 960 simulated robots, which no real fleet will offer soon. With 480 robots the ranges of rare failures were up to 4 points off.
 - **A range has a ceiling.** Forecasts stop at 720 hours. Where more than one part in ten outlives them, the range reaches the ceiling and only its lower end says something.
 - **The conditions of the changed fleets are now inside the training range.** 35% more work and 30 °C are no longer foreign to the new model. The fleet with 70% more work at 35 °C is, and it is reported without a gate.
-TODO-LIMITS
+- **The final robots are used up.** They have been reported, so they cannot judge another model. The gate of the platform makes new ones for every model.
+- **Some choices are judgements.** The life table was preferred to quantile models, and only three gate limits come from the directive.
 
 ## 8. Repeat it
 
 ```sh
-cd machine-learning
-python -m pharmabot_ml.cli train gbm            # and every other candidate, see the protocol
-cd ..
+make candidates                                 # trains every model of the comparison
 V=benchmarks/validation
 python $V/fleets.py                             # simulates and scores the study fleets once
-python $V/variants.py gru_asym2                 # and the other losses
+python $V/variants.py gru_asym2                 # and the other losses, `list` shows their names
 python $V/develop.py point
-python $V/develop.py thresholds gbm_varied
-python $V/develop.py ranges gbm_varied
+python $V/develop.py thresholds mixture_varied
+python $V/develop.py ages
+python $V/develop.py ranges mixture_varied
 python $V/develop.py costs                      # on a machine that does nothing else
 python $V/develop.py models                     # ends with the choice
-python $V/power.py gbm_varied
+python $V/power.py mixture_varied gbm_varied hybrid
 python $V/final.py                              # after deleting results/validation/final
 ```
 
 Raw results are in [`benchmarks/results/validation`](../../benchmarks/results/validation). The sums per robot in `final/*.npz` are enough to repeat every mean and interval of section 5.
+
+The new model was trained a second time in a separate checkout, from the first simulated robot on. Structure, weights, trees, tables and metrics came out identical ([`repeat-training.json`](../../benchmarks/results/validation/final/repeat-training.json)). Only notes of the exporter about folders and line numbers differ, so the two files do not have the same hash.

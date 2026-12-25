@@ -26,7 +26,7 @@ Open <http://localhost:8080>. Reading needs no login. Actions (open a work order
 | `make test-integration` | End-to-end tests against the running platform |
 | `make k8s-up`, `make k8s-open` | Installs the platform on a local [kind](https://kind.sigs.k8s.io) cluster with autoscaling, then opens it |
 | `make gcp-up`, `make gcp-down` | Installs the platform on [Google Kubernetes Engine](docs/google-cloud.md) with a public HTTPS address, or removes it |
-| `make train`, `make benchmarks`, `make docs` | Retrains every shipped model, measures them again and refreshes the tables in the documents |
+| `make train`, `make benchmarks`, `make docs` | Retrains the model for remaining life, measures the shipped models again and refreshes the tables in the documents |
 | `make demo` | Builds the static demo, also as one HTML file that opens without a server |
 | `make cad` | Rebuilds the STEP and GLB files |
 | `make app` | Builds the [Mac application](desktop), which starts the platform by itself |
@@ -48,7 +48,8 @@ Open <http://localhost:8080>. Reading needs no login. Actions (open a work order
 <!-- table:summary -->
 | Model | Mean error, last 30 days | Failure within 7 days, PR-AUC |
 |---|---:|---:|
-| **Networks and boosting averaged** | 71.8 h | 0.941 |
+| **GRU and boosting, weighted by component, varied robots** | 67.6 h | 0.949 |
+| Networks and boosting averaged | 71.8 h | 0.941 |
 | Networks averaged | 73.0 h | 0.937 |
 | GRU | 76.3 h | 0.924 |
 | Gradient boosting | 76.5 h | 0.933 |
@@ -63,7 +64,7 @@ Open <http://localhost:8080>. Reading needs no login. Actions (open a work order
 | Weibull by age | 318.3 h | 0.179 |
 <!-- end -->
 
-Averages of different models win. No network on its own is clearly better than gradient boosting, and every model promises too much life in the last three days before a failure. The [benchmark report](docs/reports/benchmark-report.md) also shows fleets that work harder or run hotter, where accuracy drops.
+Averages of different models win, and no network on its own is clearly better than gradient boosting. Release 2.0.0 averaged seven models and promised 19 hours too much shortly before a failure. The new model needs two, learned from more varied robots, and leans to the careful side near a failure. On 1,000 robots made after it was finished, its 80% range held between 78.9% and 82.5% of the time for every component ([scientific report](docs/validation/scientific-report.md)).
 
 ## Architecture
 
@@ -90,6 +91,7 @@ The adapters only read. Nothing in this repository can move a robot.
 |---|---|
 | How it works | [Architecture](docs/architecture.md) · [Technical decisions](docs/decisions.md) · [API](docs/api.md) |
 | Results | [Benchmark report](docs/reports/benchmark-report.md) · [White paper](docs/reports/white-paper.md) · [Test report](docs/reports/test-report.md) · [Performance](docs/performance.md) · [Case study](docs/reports/case-study.md) |
+| Validation | [Verification of release 2.0.0](docs/validation/verification-report.md) · [Protocol](docs/validation/protocol.md) · [Scientific report](docs/validation/scientific-report.md) · [Decision record](docs/validation/model-decision.md) · [Technical debt](docs/technical-debt.md) |
 | Cards | [Remaining life](docs/cards/prognosis-model.md) · [Unusual behaviour](docs/cards/anomaly-model.md) · [Dataset](docs/cards/dataset.md) |
 | Running it | [Operations](docs/operations.md) · [Security](docs/security.md) · [Connecting real robots](docs/robot-integration.md) · [Google Cloud](docs/google-cloud.md) |
 | Also | [Technical audit](docs/audit/PPI-000-technical-audit.md) · [Demo video](docs/demo.mp4) |
