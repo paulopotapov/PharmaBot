@@ -27,7 +27,7 @@ Run on 25 December 2026 for PPI-1100 and PPI-1200, on Linux with 4 processor cor
 | Finding | What fails if it comes back |
 |---|---|
 | F-01, F-02 | The table must remove the bias near a failure and hold 80% for every component on simulated errors |
-| F-20, F-21 | The robots of a verdict must come from the hash of the model, and no two roles may share a seed |
+| F-20, F-21 | The robots of a verdict must come from the hash of the model, and may not be robots that train or calibrate |
 | F-22 | The ONNX file of a boosting model must answer like scikit-learn |
 | F-24 | The API must refuse to promote a model that failed or was never judged |
 | Every gate | One value beyond a limit, or missing evidence, must stop the model |
