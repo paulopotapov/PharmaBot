@@ -105,6 +105,7 @@ The old gate let a model through when its ranges held in 70% of the cases, on th
 | How many? | 400, and 150 in each of four changed fleets | In 200 trial draws of this size the new model always passed and version 2 never did. With half as many robots the new model failed 6% of the time by bad luck ([study](scientific-report.md#6-how-many-robots-a-gate-needs)) |
 | What has to hold? | Every limit in the [protocol](protocol.md#gates) | One average can hide a bad component |
 | What if evidence is missing? | The model fails | "Not measured" is not "good" |
+| What if somebody tries again and again? | Each new model meets other robots, and every try stays in the list with its verdict | Learning from the verdicts no longer helps. Pure luck still can, close to a limit ([F-42](../technical-debt.md)) |
 | Who promotes? | A person, and only a model that passed or has served before | The gate can say no, never yes on its own |
 | What does a release need? | The model must be exactly the one that was frozen and passed. `cli ship` compares both hashes | A later change would not have been judged |
 

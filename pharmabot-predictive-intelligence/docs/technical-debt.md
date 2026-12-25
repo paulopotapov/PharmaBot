@@ -24,6 +24,7 @@ P1 blocks use on real robots. P2 should be settled before a pilot. P3 can wait.
 | F-39 | P3 | Between 168 and 336 hours before a failure the forecast is still 20 h too optimistic | A plan for next week starts a little late | Decide whether the correction should cover this span too. It costs accuracy |
 | F-40 | P3 | The interface trains single models. The mixture in production comes from `make train` | The champion cannot be renewed from the interface | Let a training job train both members and mix them |
 | F-41 | P3 | In the raw results the false alarms of a single component count an eighth of the robot's time, so they read eight times too high | No gate or published table uses them that way. The rate of the whole robot is right | Correct the unit after the review. Until then the code that ran the final evaluation stays as it was |
+| F-42 | P3 | Nothing limits how often a model may be trained and judged | New robots for every model stop anybody from aiming at them, but a model close to a limit can still meet a lucky fleet after many tries. Every try is stored with its verdict | Show the number of tries next to a candidate, and ask for more evidence as it grows |
 | F-37 | P3 | One operator role with one password | The audit log says what was done, not by whom | Single sign-on when several people operate the fleet |
 
 ## Closed by this change

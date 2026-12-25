@@ -19,7 +19,7 @@ One load test, run on 2026-12-24 on a local kind cluster with Prometheus, Grafan
 
 Raw samples: [`kubernetes-1500-robots.json`](../benchmarks/results/kubernetes-1500-robots.json). The delay of about 490 s in the first 10 seconds is not real waiting: the virtual robots had been used in an earlier run, and their last reading still counted from then.
 
-The time each model needs for one forecast is in the [benchmark report](reports/benchmark-report.md#6-serving).
+The test ran with the model of release 2.0.0 and was not repeated. The time each model needs for one forecast is in the [benchmark report](reports/benchmark-report.md#6-serving). The present one needs about half as long.
 
 ## Repeat it
 
