@@ -407,6 +407,22 @@ Time, memory and file size of every candidate are in the [decision record](model
 - **Single components are worse.** In the older fleet the computer is 17.6 h too optimistic and the battery 13.4 h. On the warm site the battery is 12.0 h too careful. The gate limits the bias of the whole changed fleet, not of its components.
 - **Outside the training range the limits do not hold.** With 70% more work at 35 °C the range holds 72.1%, the bias is +8.9 h, and 96.8% of the failures are announced a day ahead. Version 2 breaks down there: 49.6%, +97.6 h and 72.4%.
 
+The new model component by component, first how often the range holds and then the bias under 72 hours in hours:
+
+<!-- table:final-shift-components -->
+| Component | Months later | 35% more work | 8 °C warmer | Sensor trouble | 70% more work, 13 °C warmer |
+|---|---:|---:|---:|---:|---:|
+| Battery pack | 76%, +13.4 | 82%, -7.8 | 82%, -12.0 | 80%, +2.8 | 80%, -19.8 |
+| Left drive motor | 81%, +4.2 | 73%, +1.3 | 78%, -4.2 | 80%, +0.0 | 66%, +11.0 |
+| Right drive motor | 80%, +1.5 | 74%, +3.6 | 79%, +0.1 | 81%, +0.2 | 65%, +19.4 |
+| Caster wheels | 81%, -3.2 | 79%, -1.3 | 79%, -0.3 | 80%, +0.5 | 76%, +3.0 |
+| LiDAR spindle | 78%, +4.9 | 83%, -1.9 | 82%, -3.3 | 81%, -2.8 | 79%, -6.7 |
+| Cooling fan | 76%, +8.6 | 78%, -0.7 | 80%, -4.6 | 78%, -0.4 | 76%, -2.1 |
+| Motor controller | 73%, +3.3 | 80%, -1.0 | 80%, -0.4 | 79%, +1.1 | 74%, +5.2 |
+| Onboard computer | 74%, +17.6 | 80%, -1.4 | 78%, +5.2 | 76%, +5.6 | 73%, +24.2 |
+| **All** | 78%, +4.3 | 77%, +0.1 | 80%, -2.9 | 80%, +0.5 | 72%, +8.9 |
+<!-- end -->
+
 ### What got worse
 
 All headline numbers were compared on all six fleets, over all parts and for each component. The table lists every case in which the new model is worse than version 2 and the 95% interval excludes zero:
@@ -467,6 +483,8 @@ All headline numbers were compared on all six fleets, over all parts and for eac
 | Networks averaged, varied robots | pass | pass | pass | pass | pass | pass |
 | Networks and boosting averaged, varied robots | pass | pass | pass | pass | pass | pass |
 <!-- end -->
+
+Time and throughput were measured again for this table. The machine is shared, so they differ from the development study by up to a third, and the ranking does not change.
 
 - **The choice holds.** All seven models together are 0.2 h more accurate, which is within the noise (95% interval 0.0 h to 0.5 h). Everything simpler is worse: the plain average of the same two models by 0.6 h, gradient boosting by 3.8 h and the GRU by 5.0 h.
 - **Recalibrating version 2 alone would also have passed, by a hair.** With 35% more work its ranges hold 71.0% (limit 70%), and 60.1% for the left motor (limit 60%). On the development robots it failed exactly there. The new model is 3.8 h more accurate than it (3.4 h to 4.3 h).

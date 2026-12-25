@@ -442,6 +442,20 @@ class Final:
                       "Width (h)", "Interval score (h)", "PR-AUC", "Warned a day ahead",
                       "False alarms per robot and month"], rows)  # fmt: skip
 
+    def final_shift_components(self) -> str:
+        """The new model on the changed fleets, component by component."""
+        fleets, rows = self.result["models"][self.result["candidate"]]["fleets"], []
+        changed = [k for k in FLEETS if k != "new_robots"]
+        for c in (*PART, None):
+            row = [PART[c] if c else "**All**"]
+            for k in changed:
+                f = fleets[k]["per_component"] if c else fleets[k]
+                holds, bias = (f[m][c] if c else f[m] for m in
+                               ("coverage_last30d", "bias_final72h_h"))  # fmt: skip
+                row.append(f"{share(holds)}, {hours(bias)}")
+            rows.append(row)
+        return table(["Component", *(FLEETS[k] for k in changed)], rows)
+
     def final_regressions(self) -> str:
         """All that the new model does worse than version 2, wherever the 95% interval is clear."""
         r, rows = self.result, []
