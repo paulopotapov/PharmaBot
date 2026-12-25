@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import type { Component, Robot } from "../data/types";
 import { hours } from "../lib";
-import { LEVEL_COLOR, RobotModel, Stage, componentMap, loadModel, moodOf, webglAvailable } from "./robot";
+import { CONTACT, LEVEL_COLOR, RobotModel, Stage, componentMap, loadModel, moodOf, webglAvailable } from "./robot";
 
 type Offsets = Record<string, THREE.Vector3>;
 const componentOfPart = new Map<string, string>();
@@ -42,7 +42,7 @@ export function TwinView({ robot, components, selected, onSelect, seeThrough, ex
     scene.background = new THREE.Color("#f2f2f0");
     const floor = new THREE.Mesh(
       new THREE.CircleGeometry(6, 64),
-      new THREE.ShadowMaterial({ opacity: 0.22 }),
+      new THREE.ShadowMaterial({ opacity: 0.34 }),
     );
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;
@@ -66,7 +66,7 @@ export function TwinView({ robot, components, selected, onSelect, seeThrough, ex
     stage.onResize = () => {
       if (framed) return;
       framed = true;
-      const d = Math.max(presentation ? 2.65 : 3.5, 2.3 / camera.aspect + 1.6);
+      const d = Math.max(presentation ? 2.85 : 3.5, 2.3 / camera.aspect + 1.6);
       camera.position.set(-0.55 * d, 0.62 + 0.20 * d, 0.83 * d);
       controls.update();
     };
@@ -100,7 +100,7 @@ export function TwinView({ robot, components, selected, onSelect, seeThrough, ex
       model = new RobotModel(template);
       model.root.traverse((o) => {
         if (!(o instanceof THREE.Mesh)) return;
-        if (o.name === "expression") return;
+        if (o.name === "expression" || o.name === CONTACT) return;
         o.castShadow = o.receiveShadow = true;
         if (o.name === "led") return;
         const m = (o.material as THREE.MeshStandardMaterial).clone();
@@ -175,6 +175,7 @@ export function TwinView({ robot, components, selected, onSelect, seeThrough, ex
           mesh.castShadow = shownGlass < 0.5;
           material.needsUpdate = true;
         }
+        stage.occlude(1 - shownGlass);
         stage.invalidate();
       }
       const speed = robotRef.current.in_service ? (robotRef.current.speed_mps ?? 0) : 0;

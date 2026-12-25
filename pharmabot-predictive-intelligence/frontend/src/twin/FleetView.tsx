@@ -3,7 +3,7 @@ import * as THREE from "three";
 import type { Robot } from "../data/types";
 import { worstLevel } from "../lib";
 import { levelText } from "../ui";
-import { RobotModel, Stage, loadModel, moodOf, webglAvailable } from "./robot";
+import { CONTACT, RobotModel, Stage, loadModel, moodOf, webglAvailable } from "./robot";
 import { hospitalCorridor } from "./ward";
 
 const BACK_Z = -1.65;
@@ -23,6 +23,7 @@ export function FleetView({ robots, onOpen }: { robots: Robot[]; onOpen: (id: st
     const models = new Map<string, RobotModel>();
     let gone = false;
     stage.scene.background = new THREE.Color("#e9ecea");
+    stage.scene.environmentIntensity = 0.7;
     stage.scene.fog = new THREE.Fog("#e9ecea", 11, 24);
     stage.scene.add(hospitalCorridor());
     stage.sun(-3, 7, 5, 6);
@@ -73,7 +74,7 @@ export function FleetView({ robots, onOpen }: { robots: Robot[]; onOpen: (id: st
         m.root.position.copy(spots[i]);
         m.root.rotation.y = -0.25;
         m.root.traverse((o) => {
-          if (o instanceof THREE.Mesh && o.name !== "expression") o.castShadow = o.receiveShadow = true;
+          if (o instanceof THREE.Mesh && o.name !== "expression" && o.name !== CONTACT) o.castShadow = o.receiveShadow = true;
         });
         stage.scene.add(m.root);
         models.set(id, m);

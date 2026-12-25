@@ -13,12 +13,12 @@ export function hospitalCorridor(): THREE.Group {
     return mesh;
   };
   const back = -3;
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 16), flat("#cfd4d3", 0.35));
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 16), flat("#aeb0ac", 0.34));
   floor.rotation.x = -Math.PI / 2;
   floor.position.z = 4;
   floor.receiveShadow = true;
   g.add(floor);
-  const seam = flat("#bcc3c2", 0.5);
+  const seam = flat("#969a97", 0.5);
   for (const z of [0.95, -2.2]) {
     const line = new THREE.Mesh(new THREE.PlaneGeometry(40, 0.05), seam);
     line.rotation.x = -Math.PI / 2;
@@ -50,7 +50,7 @@ export function hospitalCorridor(): THREE.Group {
     box(2.7, 0.09, 0.05, x, 0.92, back + 0.1, rail);
     for (const s of [-1.2, 0, 1.2]) box(0.04, 0.05, 0.08, x + s, 0.92, back + 0.05, metal);
     box(0.13, 0.26, 0.1, x + 1.05, 1.3, back + 0.07, metal);
-    box(1.6, 0.03, 0.4, x, 2.98, back + 0.9, light);
+    box(1.6, 0.03, 0.4, x, 2.98, back + 0.9, light).receiveShadow = false;
   }
   return g;
 }
